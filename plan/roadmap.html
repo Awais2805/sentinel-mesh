@@ -1,0 +1,470 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sentinel Mesh Roadmap</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500&family=Source+Sans+3:wght@400;600;700&display=swap">
+<style>
+/* Layout: a mission plan. Thesis + figures, then the gate chain (how phases link), the capability lanes
+   (how each phase builds on the last), spend by phase, then one dossier card per phase. */
+:root {
+  --bg: #f2f4f5; --surface: #fbfcfc; --sunken: #e8ecee; --ink: #10191f; --ink-2: #45525b; --muted: #5f6c75;
+  --line: #d7dee2; --line-strong: #b9c3c9; --accent: #1f5fbf; --series-1: #2a78d6; --deemph: #b3bbc1;
+  --gate: #935600; --gate-wash: #fbefd9; --done: #1d7a44; --done-wash: #ddf2e3; --now: #1f5fbf; --now-wash: #dcebfa;
+  --add-bg: #e9f1fb; --add-line: #bcd3ef; --carry: #a9c4e6;
+  --p0: #e7e9ec; --p1a: #dcebfa; --p1b: #ddf2e3; --p1c: #fcefd6; --p2a: #e9e1f8; --p2b: #d9f0ef; --p2c: #fadde1; --p3: #e6e8ea; --p4: #f3ebdd;
+  --font-display: "Barlow Semi Condensed", "Arial Narrow", "Helvetica Neue", sans-serif;
+  --font-body: "Source Sans 3", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --radius: 10px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0d1317; --surface: #141c21; --sunken: #1a242a; --ink: #e6edf0; --ink-2: #b1bec5; --muted: #93a0a8;
+    --line: #26323a; --line-strong: #3a4852; --accent: #79aef2; --series-1: #3987e5; --deemph: #4b565e;
+    --gate: #e8a94c; --gate-wash: #2d2313; --done: #5ccb8a; --done-wash: #17291f; --now: #79aef2; --now-wash: #182a3e;
+    --add-bg: #172638; --add-line: #2a4466; --carry: #34557e;
+    --p0: #1d2329; --p1a: #172a3d; --p1b: #182c21; --p1c: #33281a; --p2a: #272140; --p2b: #162f2e; --p2c: #3a1f27; --p3: #23282c; --p4: #31291d;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0d1317; --surface: #141c21; --sunken: #1a242a; --ink: #e6edf0; --ink-2: #b1bec5; --muted: #93a0a8;
+  --line: #26323a; --line-strong: #3a4852; --accent: #79aef2; --series-1: #3987e5; --deemph: #4b565e;
+  --gate: #e8a94c; --gate-wash: #2d2313; --done: #5ccb8a; --done-wash: #17291f; --now: #79aef2; --now-wash: #182a3e;
+  --add-bg: #172638; --add-line: #2a4466; --carry: #34557e;
+  --p0: #1d2329; --p1a: #172a3d; --p1b: #182c21; --p1c: #33281a; --p2a: #272140; --p2b: #162f2e; --p2c: #3a1f27; --p3: #23282c; --p4: #31291d;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font: 400 15px/1.55 var(--font-body); }
+.wrap { max-width: 1240px; margin: 0 auto; padding-block: 28px 56px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: grid; gap: 44px; }
+a { color: var(--accent); }
+a:focus-visible, .bar:focus-visible, .st-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+h1, h2, h3, h4 { font-family: var(--font-display); text-wrap: balance; margin: 0; letter-spacing: 0.005em; }
+h2 { font-size: 26px; font-weight: 700; }
+.eyebrow { font: 500 12px/1.3 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin: 0; }
+.section-head { display: grid; gap: 6px; max-width: 70ch; }
+.section-head p { margin: 0; color: var(--ink-2); }
+.muted { color: var(--muted); }
+
+/* hero */
+.hero { display: grid; gap: 18px; }
+.hero h1 { font-size: clamp(32px, 5.2vw, 56px); line-height: 1.02; font-weight: 700; max-width: 18ch; }
+.hero .lede { margin: 0; max-width: 64ch; font-size: 17px; color: var(--ink-2); }
+.figures { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.fig { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; display: grid; gap: 4px; align-content: start; min-width: 0; }
+.fig .label { font-size: 13px; color: var(--ink-2); }
+.fig .value { font: 600 30px/1.1 var(--font-body); }
+.fig .note { font-size: 13px; color: var(--muted); }
+.fig ul { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 2px; font-size: 13px; color: var(--ink-2); }
+.fig li { display: flex; justify-content: space-between; gap: 8px; }
+.fig li span { font-variant-numeric: tabular-nums; color: var(--ink); }
+
+/* gate chain: one column per phase, exit test under each card, diamond on the connector */
+.chain { list-style: none; margin: 0; padding: 4px 0 0; display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 0 24px; }
+.step { position: relative; display: grid; grid-template-rows: auto 1fr; gap: 10px; min-width: 0; }
+.step:not(:last-child)::after { content: ""; position: absolute; top: 31px; right: -24px; width: 24px; height: 2px; background: var(--line-strong); }
+.st-link { display: grid; gap: 3px; align-content: start; text-decoration: none; color: var(--ink); background: var(--surface);
+  border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 11px; min-width: 0; }
+.st-link:hover { border-color: var(--line-strong); }
+.st-code { font: 600 13px/1 var(--font-mono); background: var(--tint); color: var(--ink); border-radius: 6px; padding: 4px 6px; justify-self: start; }
+.st-name { font: 600 17px/1.12 var(--font-display); margin-top: 5px; }
+.st-spend { font: 400 12.5px/1.3 var(--font-mono); color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.step.now .st-link { border-color: var(--now); box-shadow: 0 0 0 1px var(--now); }
+.tag { font: 600 11px/1 var(--font-body); letter-spacing: 0.04em; text-transform: uppercase; border-radius: 999px; padding: 4px 8px; justify-self: start; margin-top: 5px; white-space: nowrap; }
+.tag.done { background: var(--done-wash); color: var(--done); }
+.tag.now { background: var(--now-wash); color: var(--now); }
+.diamond { position: absolute; top: 25px; right: -19px; width: 10px; height: 10px; transform: rotate(45deg); background: var(--gate); border: 2px solid var(--bg); z-index: 1; }
+.exit-text { margin: 0; font-size: 12.5px; line-height: 1.38; color: var(--ink-2); }
+.exit-text b { display: block; font: 600 10.5px/1.3 var(--font-mono); letter-spacing: 0.07em; text-transform: uppercase; color: var(--gate); margin-bottom: 3px; }
+.chain-key { display: flex; flex-wrap: wrap; gap: 8px 20px; font-size: 13px; color: var(--ink-2); margin: 0; }
+.chain-key span { display: inline-flex; align-items: center; gap: 8px; }
+.chain-key i { width: 9px; height: 9px; transform: rotate(45deg); background: var(--gate); display: inline-block; }
+
+/* matrix */
+.scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+.matrix { border-collapse: separate; border-spacing: 0; width: 100%; min-width: 1180px; font-size: 13px; line-height: 1.35; }
+.matrix th, .matrix td { border-bottom: 1px solid var(--line); padding: 10px 10px; vertical-align: top; text-align: left; }
+.matrix thead th { position: sticky; top: 0; background: var(--surface); font-weight: 600; border-bottom: 1px solid var(--line-strong); }
+.matrix thead th .mx-code { display: inline-block; font: 600 12px/1 var(--font-mono); background: var(--tint); border-radius: 5px; padding: 4px 6px; }
+.matrix thead th .mx-name { display: block; font: 600 14px/1.15 var(--font-display); margin-top: 6px; color: var(--ink-2); }
+.matrix .corner { font: 600 12px/1.2 var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); vertical-align: bottom; }
+.matrix tbody th { position: sticky; left: 0; background: var(--surface); width: 150px; min-width: 150px; border-right: 1px solid var(--line); z-index: 1; }
+.matrix thead th:first-child { position: sticky; left: 0; z-index: 2; border-right: 1px solid var(--line); }
+.lane { display: block; font: 700 16px/1.15 var(--font-display); }
+.lane-sub { display: block; font: 400 11.5px/1.3 var(--font-mono); color: var(--muted); margin-top: 3px; }
+.matrix td { width: 115px; min-width: 115px; }
+.matrix td.add span { display: block; background: var(--add-bg); border: 1px solid var(--add-line); border-radius: 6px; padding: 6px 7px; }
+.matrix td.carry { position: relative; }
+.matrix td.carry::before { content: ""; position: absolute; left: 0; right: 0; top: 22px; height: 2px; background: var(--carry); }
+.matrix tbody tr:last-child th, .matrix tbody tr:last-child td { border-bottom: 0; }
+.mx-key { display: flex; flex-wrap: wrap; gap: 8px 20px; font-size: 13px; color: var(--ink-2); margin: 0; }
+.mx-key span { display: inline-flex; align-items: center; gap: 8px; }
+.mx-key .k-add { width: 22px; height: 14px; border-radius: 4px; background: var(--add-bg); border: 1px solid var(--add-line); }
+.mx-key .k-carry { width: 22px; height: 2px; background: var(--carry); }
+
+/* spend chart */
+.chart { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px 18px 14px; display: grid; gap: 10px; position: relative; }
+.chart-legend { display: flex; flex-wrap: wrap; gap: 8px 20px; font-size: 13px; color: var(--ink-2); margin: 0; }
+.chart-legend span { display: inline-flex; align-items: center; gap: 8px; }
+.chart-legend i { width: 14px; height: 10px; border-radius: 0 3px 3px 0; display: inline-block; }
+.axis, .bar-row { display: grid; grid-template-columns: minmax(120px, 210px) minmax(0, 1fr); gap: 12px; align-items: center; }
+.axis .track { position: relative; height: 16px; grid-column: 2; }
+.tick { position: absolute; top: 0; transform: translateX(-50%); font: 400 11.5px/1 var(--font-mono); color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tick:first-child { transform: none; }
+.bars { display: grid; gap: 6px; position: relative; }
+.bars .gridlines { position: absolute; inset: 0; pointer-events: none; display: grid; grid-template-columns: minmax(120px, 210px) minmax(0, 1fr); gap: 12px; }
+.bars .gridlines .g { position: relative; }
+.bars .gridlines .g span { position: absolute; top: 0; bottom: 0; border-left: 1px solid var(--line); }
+.bar-label { font-size: 13.5px; color: var(--ink-2); line-height: 1.25; }
+.bar-label b { font: 600 12px/1 var(--font-mono); color: var(--ink); margin-right: 4px; }
+.bar-track { position: relative; display: flex; align-items: center; gap: 8px; height: 26px; min-width: 0; }
+.bar { display: block; flex: none; height: 18px; border-radius: 0 4px 4px 0; min-width: 2px; cursor: default; position: relative; z-index: 1; }
+.bar.core { background: var(--series-1); }
+.bar.up { background: var(--deemph); }
+.bar:hover { filter: brightness(1.08); }
+.bar-value { font: 500 12.5px/1 var(--font-mono); color: var(--ink); font-variant-numeric: tabular-nums; white-space: nowrap; position: relative; z-index: 1; }
+.tooltip { position: absolute; pointer-events: none; background: var(--ink); color: var(--bg); border-radius: 8px; padding: 8px 10px; font-size: 12.5px; line-height: 1.4; min-width: 170px; z-index: 5; }
+.tooltip b { display: block; font: 600 15px/1.2 var(--font-body); }
+.tooltip .t-row { display: flex; justify-content: space-between; gap: 12px; font-variant-numeric: tabular-nums; }
+details.table-view summary { cursor: pointer; font-size: 13px; color: var(--accent); }
+details.table-view table { border-collapse: collapse; margin-top: 8px; font-size: 13px; width: 100%; max-width: 620px; }
+details.table-view th, details.table-view td { border-bottom: 1px solid var(--line); padding: 6px 8px; text-align: right; font-variant-numeric: tabular-nums; }
+details.table-view th:first-child, details.table-view thead th:first-child { text-align: left; }
+
+/* phase cards */
+.cards { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px 18px 16px; display: grid; gap: 12px; min-width: 0; scroll-margin-top: 16px; }
+.card-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; align-items: start; }
+.card-code { font: 600 16px/1 var(--font-mono); background: var(--tint); border-radius: 8px; padding: 9px 9px; min-width: 42px; text-align: center; }
+.card-title h3 { font-size: 21px; line-height: 1.15; font-weight: 700; }
+.card-meta { margin: 4px 0 0; font: 400 12.5px/1.4 var(--font-mono); color: var(--muted); font-variant-numeric: tabular-nums; }
+.card .tag { margin-top: 2px; }
+.card-body { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+.card-main { display: grid; gap: 12px; min-width: 0; }
+.buy { min-width: 0; }
+.card-goal { margin: 0; font-size: 16px; font-weight: 600; max-width: 70ch; }
+.facts { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 6px 12px; margin: 0; font-size: 14px; }
+.facts dt { font: 600 11.5px/1.6 var(--font-mono); letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); }
+.facts dd { margin: 0; color: var(--ink-2); }
+.facts .gate-dt { color: var(--gate); }
+.facts .gate-dd { color: var(--ink); background: var(--gate-wash); border-radius: 6px; padding: 4px 8px; margin-left: -8px; }
+.buy h4 { font: 600 11.5px/1.6 var(--font-mono); letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); margin-bottom: 4px; }
+.items { list-style: none; margin: 0; padding: 0; display: grid; font-size: 13.5px; }
+.items li { display: grid; grid-template-columns: 46px minmax(0, 1fr) auto; gap: 8px; padding: 5px 0; border-top: 1px solid var(--line); }
+.iid { font: 400 12px/1.5 var(--font-mono); color: var(--muted); }
+.iname { color: var(--ink); }
+.iprice { font: 500 12.5px/1.5 var(--font-mono); font-variant-numeric: tabular-nums; }
+.opt { margin: 8px 0 0; font-size: 13px; color: var(--muted); }
+.opt b { color: var(--ink-2); font-weight: 600; }
+
+/* notes */
+.notes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.note-box { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px 18px; min-width: 0; }
+.note-box h3 { font-size: 19px; margin-bottom: 8px; }
+.note-box ul { margin: 0; padding-left: 18px; display: grid; gap: 6px; color: var(--ink-2); font-size: 14.5px; }
+footer { font-size: 13px; color: var(--muted); display: grid; gap: 4px; }
+footer p { margin: 0; max-width: 80ch; }
+
+@media (max-width: 1100px) {
+  .chain { display: flex; flex-direction: column; gap: 0; }
+  .step { grid-template-rows: none; gap: 0; }
+  .step:not(:last-child)::after { display: none; }
+  .st-link { grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; column-gap: 12px; padding: 10px 12px; }
+  .st-name { margin-top: 0; }
+  .st-link .tag { grid-column: 2 / 4; margin-top: 2px; }
+  .exit { position: relative; padding: 12px 0 14px 46px; }
+  .exit::before { content: ""; position: absolute; left: 24px; top: 0; bottom: 0; width: 2px; background: var(--line-strong); }
+  .diamond { top: 50%; right: auto; left: 18px; transform: translateY(-50%) rotate(45deg); }
+  .exit-text { max-width: 60ch; }
+}
+@media (max-width: 980px) {
+  .figures { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .notes { grid-template-columns: minmax(0, 1fr); }
+  .card-body { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+}
+@media (max-width: 720px) {
+  .axis, .bar-row, .bars .gridlines { grid-template-columns: minmax(84px, 118px) minmax(0, 1fr); gap: 8px; }
+  .bar-label { font-size: 12.5px; }
+  .tick.minor, .bars .gridlines .g span.minor { display: none; }
+  .matrix tbody th { width: 112px; min-width: 112px; }
+  .lane { font-size: 15px; }
+  .facts { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+  .facts dd { margin-bottom: 8px; }
+  .facts .gate-dd { margin-left: 0; }
+}
+@media (max-width: 420px) { .figures { grid-template-columns: minmax(0, 1fr); } }
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; transition: none !important; } }
+</style>
+
+</head>
+<body>
+<main class="wrap">
+  <section class="hero" aria-labelledby="hero-title">
+    <p class="eyebrow">Sentinel Mesh · drone detection network · build roadmap · 28 Oct 2026</p>
+    <h1 id="hero-title">Buy the next part only when the last one works.</h1>
+    <p class="lede">Nine phases take one bench node to a three-node perimeter that tells your own signed drone from everything else.
+      Every phase ends in a test you can measure. Passing it unlocks the next purchase, so money never runs ahead of proof.</p>
+    <div class="figures">
+      <div class="fig"><span class="label">Order now (phase 1a)</span><span class="value">£39.45</span>
+        <ul><li>Ebyte E07-900M10S<span>£15.47</span></li><li>Nelawya 868 MHz antenna kit #1<span>£9.99</span></li><li>LightingWill 30 AWG silicone wire kit<span>£13.99</span></li></ul></div>
+      <div class="fig"><span class="label">To finish the core project (1a to 2c)</span><span class="value">£725</span>
+        <span class="note">Three working nodes, friend/foe, perimeter. Spread over six gates.</span></div>
+      <div class="fig"><span class="label">One finished node</span><span class="value">£187</span>
+        <span class="note">Brain, 4 mics, 4 radios, GPS, box, stand, power.</span></div>
+      <div class="fig"><span class="label">Phase 1 exit test</span><span class="value">50 m</span>
+        <span class="note">Your drone detected by sound and camera, under 1 false alarm per hour.</span></div>
+    </div>
+  </section>
+
+  <section aria-labelledby="chain-title" style="display:grid; gap:12px;">
+    <div class="section-head"><p class="eyebrow">How the phases link</p><h2 id="chain-title">A chain of gates</h2>
+      <p>Each diamond is an exit test. Nothing on the right gets bought until the test on its left passes. Tap a phase to jump to its card.</p></div>
+    <ol class="chain"><li class="step done" style="--tint: var(--p0)"><a href="#phase-0" class="st-link"><span class="st-code">0</span><span class="st-name">Foundations</span><span class="st-spend">no spend</span><span class="tag done">Done</span></a><div class="exit"><span class="diamond" aria-hidden="true"></span><p class="exit-text"><b>Exit test</b>Plan agreed, mic board verified</p></div></li><li class="step now" style="--tint: var(--p1a)"><a href="#phase-1a" class="st-link"><span class="st-code">1a</span><span class="st-name">Bench pipeline</span><span class="st-spend">£39</span><span class="tag now">You are here</span></a><div class="exit"><span class="diamond" aria-hidden="true"></span><p class="exit-text"><b>Exit test</b>Test-tone stream under 1% loss for 10 min; RFD868 bursts seen</p></div></li><li class="step " style="--tint: var(--p1b)"><a href="#phase-1b" class="st-link"><span class="st-code">1b</span><span class="st-name">Hearing</span><span class="st-spend">£77</span></a><div class="exit"><span class="diamond" aria-hidden="true"></span><p class="exit-text"><b>Exit test</b>4 mics live; bearing within 15° at 5-10 m</p></div></li><li class="step " style="--tint: var(--p1c)"><a href="#phase-1c" class="st-link"><span class="st-code">1c</span><span class="st-name">Seeing</span><span class="st-spend">£94</span></a><div class="exit"><span class="diamond" aria-hidden="true"></span><p class="exit-text"><b>Exit test</b>Your drone at 50 m by sound + camera; under 1 false alarm/h</p></div></li><li class="step " style="--tint: var(--p2a)"><a href="#phase-2a" class="st-link"><span class="st-code">2a</span><span class="st-name">Complete node 1</span><span class="st-spend">£97</span></a><div class="exit"><span class="diamond" aria-hidden="true"></span><p class="exit-text"><b>Exit test</b>Friend/foe test matrix passes</p></div></li><li class="step " style="--tint: var(--p2b)"><a href="#phase-2b" class="st-link"><span class="st-code">2b</span><span class="st-name">Field-ready node 1</span><span class="st-spend">£63</span></a><div class="exit"><span class="diamond" aria-hidden="true"></span><p class="exit-text"><b>Exit test</b>8 h outdoors unattended; ranges measured</p></div></li><li class="step " style="--tint: var(--p2c)"><a href="#phase-2c" class="st-link"><span class="st-code">2c</span><span class="st-name">Perimeter</span><span class="st-spend">£354</span></a><div class="exit"><span class="diamond" aria-hidden="true"></span><p class="exit-text"><b>Exit test</b>Positions within 10-20 m of GPS; every crossing logged</p></div></li><li class="step " style="--tint: var(--p3)"><a href="#phase-3" class="st-link"><span class="st-code">3</span><span class="st-name">Upgrades</span><span class="st-spend">£635</span></a><div class="exit"><span class="diamond" aria-hidden="true"></span><p class="exit-text"><b>Exit test</b>Each upgrade beats the baseline on a measured number</p></div></li><li class="step " style="--tint: var(--p4)"><a href="#phase-4" class="st-link"><span class="st-code">4</span><span class="st-name">Deployment-grade</span><span class="st-spend">£554</span></a></li></ol>
+    <p class="chain-key"><span><i></i> Gate: the test that must pass first</span><span>Spend shown is the planned spend for that phase</span></p>
+  </section>
+
+  <section aria-labelledby="lanes-title" style="display:grid; gap:12px;">
+    <div class="section-head"><p class="eyebrow">How each phase builds on the last</p><h2 id="lanes-title">Capability lanes</h2>
+      <p>Read across a row to see one capability grow. A filled cell is what that phase adds; a line means the capability carries on unchanged into the next phase.</p></div>
+    <div class="scroll" tabindex="0" aria-label="Capability lanes table, scrolls sideways"><table class="matrix"><thead><tr><th scope="col" class="corner">Capability</th><th scope="col" style="--tint: var(--p0)"><span class="mx-code">0</span><span class="mx-name">Foundations</span></th><th scope="col" style="--tint: var(--p1a)"><span class="mx-code">1a</span><span class="mx-name">Bench pipeline</span></th><th scope="col" style="--tint: var(--p1b)"><span class="mx-code">1b</span><span class="mx-name">Hearing</span></th><th scope="col" style="--tint: var(--p1c)"><span class="mx-code">1c</span><span class="mx-name">Seeing</span></th><th scope="col" style="--tint: var(--p2a)"><span class="mx-code">2a</span><span class="mx-name">Complete node 1</span></th><th scope="col" style="--tint: var(--p2b)"><span class="mx-code">2b</span><span class="mx-name">Field-ready node 1</span></th><th scope="col" style="--tint: var(--p2c)"><span class="mx-code">2c</span><span class="mx-name">Perimeter</span></th><th scope="col" style="--tint: var(--p3)"><span class="mx-code">3</span><span class="mx-name">Upgrades</span></th><th scope="col" style="--tint: var(--p4)"><span class="mx-code">4</span><span class="mx-name">Deployment-grade</span></th></tr></thead><tbody><tr><th scope="row"><span class="lane">RF sensing</span><span class="lane-sub">868 MHz · 2.4 GHz · 5.8 GHz</span></th><td class="none"></td><td class="add"><span>CC1101 sweeps 863-870 MHz; your RFD868 is the test transmitter</span></td><td class="carry" aria-label="carries on"></td><td class="carry" aria-label="carries on"></td><td class="add"><span>+ CC2500 2.4 GHz, RX5808 5.8 GHz, Remote ID, E22 beacon receiver</span></td><td class="add"><span>GPS time stamp on every reading</span></td><td class="add"><span>Same radios on 3 nodes: signal-strength trilateration</span></td><td class="add"><span>4-sector 5.8 GHz direction; tinySA wideband to 5.3 GHz</span></td><td class="add"><span>Second RFD868 for a multi-km backhaul</span></td></tr><tr><th scope="row"><span class="lane">Hearing</span><span class="lane-sub">4 × ICS-43434, 48 kHz</span></th><td class="none"></td><td class="add"><span>Generated 4-channel test tone over Wi-Fi</span></td><td class="add"><span>Mic boards on a 15 cm tetrahedron; direction (GCC-PHAT); drone classifier v0</span></td><td class="add"><span>Audio bearing tells the camera where to look</span></td><td class="add"><span>Moved to the P4&#x27;s I2S/TDM ports</span></td><td class="add"><span>Windshields; outdoor ranges measured</span></td><td class="add"><span>Rev B boards on nodes 2-3: bearing triangulation</span></td><td class="add"><span>EM272 analog array (quiet sites only)</span></td><td class="add"><span>Audio model runs on the node (ESP-DL)</span></td></tr><tr><th scope="row"><span class="lane">Seeing</span><span class="lane-sub">IMX415 4K, USB to the laptop</span></th><td class="none"></td><td class="add"><span>Camera tool v0 on your phone or webcam</span></td><td class="carry" aria-label="carries on"></td><td class="add"><span>IMX415: 1080p60 detection, 4K HEVC recording, YOLO drone/bird</span></td><td class="add"><span>Optional MG90S pan-tilt cueing</span></td><td class="add"><span>Range tests at 25-200 m</span></td><td class="add"><span>Control-post camera confirms tracks</span></td><td class="add"><span>IP camera per node over PoE; zoom + thermal optional</span></td><td class="add"><span>Pi 5 + Hailo only if vision must run on the node</span></td></tr><tr><th scope="row"><span class="lane">Friend / foe</span><span class="lane-sub">Ed25519-signed beacon</span></th><td class="add"><span>Rules proven in the simulation</span></td><td class="carry" aria-label="carries on"></td><td class="carry" aria-label="carries on"></td><td class="carry" aria-label="carries on"></td><td class="add"><span>Signed beacon on your drone (XIAO + Wio-SX1262 + L76K); replay counter; Remote ID is a claim only</span></td><td class="carry" aria-label="carries on"></td><td class="add"><span>Beacon GPS track calibrates each node&#x27;s heading</span></td><td class="carry" aria-label="carries on"></td><td class="carry" aria-label="carries on"></td></tr><tr><th scope="row"><span class="lane">Fusion + dashboard</span><span class="lane-sub">MQTT · tracks · perimeter</span></th><td class="add"><span>Simulation: fusion, labels, perimeter</span></td><td class="add"><span>Live RF, audio and camera on the dashboard</span></td><td class="add"><span>Audio bearings on the map</span></td><td class="add"><span>One track per drone from RF + audio + vision</span></td><td class="add"><span>Friend / Hostile / Neutral / Unknown labels</span></td><td class="add"><span>Heartbeat + node-offline alerts</span></td><td class="add"><span>Triangulation + perimeter crossings (1 s debounce)</span></td><td class="add"><span>Camera cueing from tracks</span></td><td class="add"><span>Alerts arrive without Wi-Fi</span></td></tr><tr><th scope="row"><span class="lane">Node + power</span><span class="lane-sub">brain, enclosure, power</span></th><td class="add"><span>Classic ESP32 (owned)</span></td><td class="add"><span>Classic ESP32 on 2.4 GHz Wi-Fi, USB power</span></td><td class="carry" aria-label="carries on"></td><td class="carry" aria-label="carries on"></td><td class="add"><span>ESP32-P4 with a 5 GHz uplink; classic ESP32 reused</span></td><td class="add"><span>Power bank, IP65 box, 2 m stand</span></td><td class="add"><span>Three identical nodes, one firmware image</span></td><td class="add"><span>PoE for IP cameras; carrier PCB</span></td><td class="add"><span>LiFePO4 + solar; hardened enclosures</span></td></tr><tr><th scope="row"><span class="lane">Custom PCBs</span><span class="lane-sub">KiCad → JLCPCB</span></th><td class="add"><span>Mic board rev A designed + verified</span></td><td class="carry" aria-label="carries on"></td><td class="add"><span>Rev A built: 4 assembled boards</span></td><td class="carry" aria-label="carries on"></td><td class="carry" aria-label="carries on"></td><td class="add"><span>Rev B designed (C1 at the ground ring)</span></td><td class="add"><span>Rev B built: 8 boards</span></td><td class="add"><span>Node carrier + beacon PCBs</span></td><td class="carry" aria-label="carries on"></td></tr><tr><th scope="row"><span class="lane">Data + ML</span><span class="lane-sub">recordings → models</span></th><td class="none"></td><td class="add"><span>Recording pipeline: WAV + JSON</span></td><td class="add"><span>Public drone audio + your bench-motor recordings</span></td><td class="add"><span>Sky negatives + own-drone positives; YOLO fine-tune</span></td><td class="add"><span>Labelled friend/foe tests</span></td><td class="add"><span>Range and uptime logs</span></td><td class="add"><span>Multi-node dataset; open-source release</span></td><td class="add"><span>Before/after numbers for each upgrade</span></td><td class="add"><span>72-hour unattended logs</span></td></tr></tbody></table></div>
+    <p class="mx-key"><span><i class="k-add"></i> Added in this phase</span><span><i class="k-carry"></i> Carries on from an earlier phase</span></p>
+  </section>
+
+  <section aria-labelledby="spend-title" style="display:grid; gap:12px;">
+    <div class="section-head"><p class="eyebrow">Where the money goes</p><h2 id="spend-title">Spend by phase</h2>
+      <p>Planned spend per phase (lines counted in the workbook). Phase 1 is small on purpose; the bigger buys come only after the single-node tests pass.</p></div>
+    <figure class="chart" style="margin:0" id="chart">
+      <p class="chart-legend"><span><i style="background:var(--series-1)"></i> Core project, phases 1a to 2c</span>
+        <span><i style="background:var(--deemph)"></i> Upgrades, bought only if a measured gap needs them</span></p>
+      <div class="axis"><span></span><div class="track"><span class="tick" style="left:calc((100% - 70px) * 0.0000)">£0</span><span class="tick minor" style="left:calc((100% - 70px) * 0.2500)">£200</span><span class="tick" style="left:calc((100% - 70px) * 0.5000)">£400</span><span class="tick minor" style="left:calc((100% - 70px) * 0.7500)">£600</span><span class="tick" style="left:calc((100% - 70px) * 1.0000)">£800</span></div></div>
+      <div class="bars"><div class="gridlines" aria-hidden="true"><span></span><div class="g"><span class="" style="left:calc((100% - 70px) * 0.0000)"></span><span class="minor" style="left:calc((100% - 70px) * 0.2500)"></span><span class="" style="left:calc((100% - 70px) * 0.5000)"></span><span class="minor" style="left:calc((100% - 70px) * 0.7500)"></span><span class="" style="left:calc((100% - 70px) * 1.0000)"></span></div></div><div class="bar-row"><span class="bar-label"><b>0</b> Foundations</span><span class="bar-track"><span class="bar core" style="width:calc((100% - 70px) * 0.0000)" tabindex="0" data-tip="Foundations|£0.00|£0.00|£0.00" aria-label="Phase 0: no spend planned, £0.00 optional, running total £0.00"></span><span class="bar-value">no spend</span></span></div><div class="bar-row"><span class="bar-label"><b>1a</b> Bench pipeline</span><span class="bar-track"><span class="bar core" style="width:calc((100% - 70px) * 0.0493)" tabindex="0" data-tip="Bench pipeline|£39.45|£11.00|£39.45" aria-label="Phase 1a: £39.45 planned, £11.00 optional, running total £39.45"></span><span class="bar-value">£39.45</span></span></div><div class="bar-row"><span class="bar-label"><b>1b</b> Hearing</span><span class="bar-track"><span class="bar core" style="width:calc((100% - 70px) * 0.0966)" tabindex="0" data-tip="Hearing|£77.30|£10.00|£116.75" aria-label="Phase 1b: £77.30 planned, £10.00 optional, running total £116.75"></span><span class="bar-value">£77.30</span></span></div><div class="bar-row"><span class="bar-label"><b>1c</b> Seeing</span><span class="bar-track"><span class="bar core" style="width:calc((100% - 70px) * 0.1181)" tabindex="0" data-tip="Seeing|£94.46|£58.73|£211.21" aria-label="Phase 1c: £94.46 planned, £58.73 optional, running total £211.21"></span><span class="bar-value">£94.46</span></span></div><div class="bar-row"><span class="bar-label"><b>2a</b> Complete node 1</span><span class="bar-track"><span class="bar core" style="width:calc((100% - 70px) * 0.1209)" tabindex="0" data-tip="Complete node 1|£96.74|£18.90|£307.95" aria-label="Phase 2a: £96.74 planned, £18.90 optional, running total £307.95"></span><span class="bar-value">£96.74</span></span></div><div class="bar-row"><span class="bar-label"><b>2b</b> Field-ready node 1</span><span class="bar-track"><span class="bar core" style="width:calc((100% - 70px) * 0.0788)" tabindex="0" data-tip="Field-ready node 1|£63.00|£110.18|£370.95" aria-label="Phase 2b: £63.00 planned, £110.18 optional, running total £370.95"></span><span class="bar-value">£63.00</span></span></div><div class="bar-row"><span class="bar-label"><b>2c</b> Perimeter</span><span class="bar-track"><span class="bar core" style="width:calc((100% - 70px) * 0.4424)" tabindex="0" data-tip="Perimeter|£353.94|£200.00|£724.89" aria-label="Phase 2c: £353.94 planned, £200.00 optional, running total £724.89"></span><span class="bar-value">£353.94</span></span></div><div class="bar-row"><span class="bar-label"><b>3</b> Upgrades</span><span class="bar-track"><span class="bar up" style="width:calc((100% - 70px) * 0.7936)" tabindex="0" data-tip="Upgrades|£634.90|£560.00|£1,359.79" aria-label="Phase 3: £634.90 planned, £560.00 optional, running total £1,359.79"></span><span class="bar-value">£634.90</span></span></div><div class="bar-row"><span class="bar-label"><b>4</b> Deployment-grade</span><span class="bar-track"><span class="bar up" style="width:calc((100% - 70px) * 0.6925)" tabindex="0" data-tip="Deployment-grade|£554.00|£405.00|£1,913.79" aria-label="Phase 4: £554.00 planned, £405.00 optional, running total £1,913.79"></span><span class="bar-value">£554.00</span></span></div></div>
+      <details class="table-view"><summary>Show as a table</summary>
+        <table><thead><tr><th scope="col">Phase</th><th scope="col">Planned</th><th scope="col">Optional extras</th><th scope="col">Running total</th></tr></thead>
+        <tbody><tr><th scope="row">0 Foundations</th><td>£0.00</td><td>£0.00</td><td>£0.00</td></tr><tr><th scope="row">1a Bench pipeline</th><td>£39.45</td><td>£11.00</td><td>£39.45</td></tr><tr><th scope="row">1b Hearing</th><td>£77.30</td><td>£10.00</td><td>£116.75</td></tr><tr><th scope="row">1c Seeing</th><td>£94.46</td><td>£58.73</td><td>£211.21</td></tr><tr><th scope="row">2a Complete node 1</th><td>£96.74</td><td>£18.90</td><td>£307.95</td></tr><tr><th scope="row">2b Field-ready node 1</th><td>£63.00</td><td>£110.18</td><td>£370.95</td></tr><tr><th scope="row">2c Perimeter</th><td>£353.94</td><td>£200.00</td><td>£724.89</td></tr><tr><th scope="row">3 Upgrades</th><td>£634.90</td><td>£560.00</td><td>£1,359.79</td></tr><tr><th scope="row">4 Deployment-grade</th><td>£554.00</td><td>£405.00</td><td>£1,913.79</td></tr></tbody></table></details>
+      <div class="tooltip" id="tip" hidden></div>
+    </figure>
+  </section>
+
+  <section aria-labelledby="cards-title" style="display:grid; gap:12px;">
+    <div class="section-head"><p class="eyebrow">Phase by phase</p><h2 id="cards-title">What each phase adds, builds and proves</h2>
+      <p>IDs (like 1a-01) match the Shopping List tab of the workbook, where every line has its link, exact part and status.</p></div>
+    <div class="cards">
+<article class="card" id="phase-0" style="--tint: var(--p0)">
+  <header class="card-head">
+    <span class="card-code">0</span>
+    <div class="card-title"><h3>Foundations</h3><p class="card-meta">Done: no spend</p></div>
+    <span class="tag done">Done</span>
+  </header>
+  <div class="card-body"><div class="card-main"><p class="card-goal">Turn the idea into a plan you can test, without spending.</p>
+  <dl class="facts">
+    <dt>Builds on</dt><dd>Your brief: multi-sensor nodes, RF first, signed friend/foe, 3-node perimeter, dashboard.</dd>
+    <dt>Adds</dt><dd>Nothing bought. Uses what you own: classic ESP32, RFD868, USB-TTL adapter, laptop, router, phone.</dd>
+    <dt>Builds</dt><dd>Interactive simulation (nodes, perimeter, fusion, friend/foe rules, crossing log). Mic board rev A: KiCad, DRC clean, netlist matches board, footprint checked against TDK&#x27;s datasheet, JLC cart saved. This plan.</dd>
+    <dt class="gate-dt">Exit test</dt><dd class="gate-dd">Done: plan agreed, parts reviewed, mic board verified (including a third-party Gerber review).</dd>
+    <dt>Unlocks</dt><dd>Phase 1a purchase.</dd>
+    <dt>Evidence</dt><dd>Simulation link, PCB renders, DRC report, datasheet comparison, third-party review, this workbook.</dd>
+  </dl></div>
+  <div class="buy"><h4>What you buy</h4><p class="muted">Nothing to buy. Uses what you already own.</p></div></div>
+</article>
+<article class="card" id="phase-1a" style="--tint: var(--p1a)">
+  <header class="card-head">
+    <span class="card-code">1a</span>
+    <div class="card-title"><h3>Bench pipeline: RF scanner + Wi-Fi streaming</h3><p class="card-meta">Now · £39.45 planned · £11.00 optional · running total £39.45</p></div>
+    <span class="tag now">You are here</span>
+  </header>
+  <div class="card-body"><div class="card-main"><p class="card-goal">Prove data flows ESP32 to Wi-Fi to laptop to dashboard, and that the CC1101 hears 868 MHz.</p>
+  <dl class="facts">
+    <dt>Builds on</dt><dd>Phase 0&#x27;s message format and simulation dashboard.</dd>
+    <dt>Adds</dt><dd>E07-900M10S x3 (1 used now), 868 MHz antennas + pigtails, 30 AWG wire. Your classic ESP32 is the node.</dd>
+    <dt>Builds</dt><dd>ESP32 firmware: Wi-Fi UDP stream of a generated 4-channel 48 kHz test tone; CC1101 signal-strength sweep of 863-870 MHz. Laptop: receiver to WAV + JSON, MQTT broker, live RF on the dashboard. Camera tool v0 using your phone or webcam.</dd>
+    <dt class="gate-dt">Exit test</dt><dd class="gate-dd">10-minute test-tone stream with under 1% lost packets, and RFD868 bursts (sent via your USB-TTL adapter) detected at 1-5 m and shown on the dashboard.</dd>
+    <dt>Unlocks</dt><dd>The audio path is proven, so ordering the mic boards only leaves the mics themselves to prove.</dd>
+    <dt>Evidence</dt><dd>Dashboard screen recording, packet-loss log, RF sweep screenshot, wiring photo, log entry.</dd>
+  </dl></div>
+  <div class="buy"><h4>What you buy</h4><ul class="items"><li><span class="iid">1a-01</span><span class="iname">Ebyte E07-900M10S (CC1101) radio module</span><span class="iprice">£15.47</span></li><li><span class="iid">1a-02</span><span class="iname">Nelawya 868 MHz antenna kit #1 (2 x 3 dBi SMA-male + 2 x 15 cm IPEX to SMA-female)</span><span class="iprice">£9.99</span></li><li><span class="iid">1a-03</span><span class="iname">LightingWill 30 AWG silicone wire kit (8 colours x 5 m)</span><span class="iprice">£13.99</span></li></ul><p class="opt"><b>Only if needed:</b> USB data cable for the ESP32 DevKit to the Mac (USB-C), or a USB-C hub (£6.00); Breadboard (830 point) (£5.00)</p></div></div>
+</article>
+<article class="card" id="phase-1b" style="--tint: var(--p1b)">
+  <header class="card-head">
+    <span class="card-code">1b</span>
+    <div class="card-title"><h3>Hearing: 4-mic array + sound direction</h3><p class="card-meta">When the 1a test passes · £77.30 planned · £10.00 optional · running total £116.75</p></div>
+    
+  </header>
+  <div class="card-body"><div class="card-main"><p class="card-goal">Real 4-mic audio and a sound direction.</p>
+  <dl class="facts">
+    <dt>Builds on</dt><dd>1a&#x27;s streaming pipeline: the test tone is swapped for real I2S audio.</dd>
+    <dt>Adds</dt><dd>JLCPCB mic boards (5 PCBs, 4 assembled), tetrahedron frame v0, nylon M2 hardware (logic analyser optional).</dd>
+    <dt>Builds</dt><dd>I2S0 master + I2S1 slave sharing BCLK/LRCLK (48 kHz, 64 clocks per frame, 24-bit); first 20 ms discarded; laptop direction-finding (GCC-PHAT); audio classifier baseline (YAMNet + small head) trained on public drone audio + your bench-motor recordings.</dd>
+    <dt class="gate-dt">Exit test</dt><dd class="gate-dd">All 4 mics live; bearing within about 10-15 degrees in a speaker test at 5-10 m; drone sound recognised in playback.</dd>
+    <dt>Unlocks</dt><dd>Audio can point the camera, so the camera is now worth buying.</dd>
+    <dt>Evidence</dt><dd>Board bring-up photos, multimeter checks, direction plot, classifier confusion matrix.</dd>
+  </dl></div>
+  <div class="buy"><h4>What you buy</h4><ul class="items"><li><span class="iid">1b-01</span><span class="iname">JLCPCB: 5 x mic board PCB rev A (bare boards)</span><span class="iprice">£4.50</span></li><li><span class="iid">1b-02</span><span class="iname">JLCPCB Standard PCBA: 4 boards assembled (ICS-43434 + passives)</span><span class="iprice">£62.80</span></li><li><span class="iid">1b-03</span><span class="iname">JLCPCB shipping: Global Standard Direct Line</span><span class="iprice">£9.00</span></li><li><span class="iid">1b-04</span><span class="iname">JLCPCB coupon</span><span class="iprice">£-9.00</span></li><li><span class="iid">1b-05</span><span class="iname">Tetrahedron mic frame v0 (about 15 cm edges)</span><span class="iprice">£3.00</span></li><li><span class="iid">1b-06</span><span class="iname">M2 nylon screws, nuts and standoffs kit</span><span class="iprice">£7.00</span></li></ul><p class="opt"><b>Only if needed:</b> USB logic analyser, 24 MHz 8-channel (works with PulseView) (£10.00)</p></div></div>
+</article>
+<article class="card" id="phase-1c" style="--tint: var(--p1c)">
+  <header class="card-head">
+    <span class="card-code">1c</span>
+    <div class="card-title"><h3>Seeing: 4K camera + first full detection</h3><p class="card-meta">When your drone flies · £94.46 planned · £58.73 optional · running total £211.21</p></div>
+    
+  </header>
+  <div class="card-body"><div class="card-main"><p class="card-goal">First full single-node detection of your own drone.</p>
+  <dl class="facts">
+    <dt>Builds on</dt><dd>1b&#x27;s audio bearing (tells the camera where to look) and 1a&#x27;s camera tool.</dd>
+    <dt>Adds</dt><dd>innomaker IMX415 4K USB camera, 12 mm lens (if M12), CAA Flyer ID + Operator ID. Your finished drone build.</dd>
+    <dt>Builds</dt><dd>1080p60 live detection with a motion pre-filter; 4K HEVC session recording; sky-negative dataset (birds, planes, insects, clouds); YOLO drone/bird fine-tune; single-node fusion of RF + audio + vision into one track.</dd>
+    <dt class="gate-dt">Exit test</dt><dd class="gate-dd">Your drone detected at 50 m by sound and camera, with fewer than 1 false alarm per hour over a 1-hour session.</dd>
+    <dt>Unlocks</dt><dd>Phase 2: the single-node detector works, so add friend/foe and more bands.</dd>
+    <dt>Evidence</dt><dd>Detection video, false-alarm log, dataset stats, first range numbers.</dd>
+  </dl></div>
+  <div class="buy"><h4>What you buy</h4><ul class="items"><li><span class="iid">1c-01</span><span class="iname">innomaker USB 3.0 UVC camera, Sony IMX415 (4K30 / 1080p60)</span><span class="iprice">£73.48</span></li><li><span class="iid">1c-02</span><span class="iname">PATIKIL 12 mm 5 MP M12 lens (F2.0, 1/2.5&quot;)</span><span class="iprice">£9.19</span></li><li><span class="iid">1c-03</span><span class="iname">CAA Operator ID (1 year)</span><span class="iprice">£11.79</span></li><li><span class="iid">1c-04</span><span class="iname">CAA Flyer ID (online theory test)</span><span class="iprice">£0.00</span></li></ul><p class="opt"><b>Only if needed:</b> Annadue 16 mm 5 MP M12 lens (£8.73); Active USB 3.0 extension cable (5 m) (£12.00); Small tripod / clamp mount for the camera board (£8.00); Backup toy drone (R07-type) (£30.00)</p></div></div>
+</article>
+<article class="card" id="phase-2a" style="--tint: var(--p2a)">
+  <header class="card-head">
+    <span class="card-code">2a</span>
+    <div class="card-title"><h3>Complete node 1: friend/foe + 2.4/5.8 GHz</h3><p class="card-meta">When the phase 1 test passes · £96.74 planned · £18.90 optional · running total £307.95</p></div>
+    
+  </header>
+  <div class="card-body"><div class="card-main"><p class="card-goal">Every detection type and friend/foe on one node.</p>
+  <dl class="facts">
+    <dt>Builds on</dt><dd>Phase 1 firmware, ported to the P4, plus phase 1 fusion.</dd>
+    <dt>Adds</dt><dd>ESP32-P4-NANO (5 GHz uplink), E22 SX1262, friendly beacon (XIAO + Wio-SX1262 + L76K GNSS), CC2500, RX5808 + antenna, pigtails. The classic ESP32 stays useful as a Remote ID sniffer or bench test beacon.</dd>
+    <dt>Builds</dt><dd>ESP-IDF port; Ed25519-signed beacons with a replay counter; Remote ID decoding (treated as a claim, never as proof); 2.4 and 5.8 GHz scans; Friend/Hostile/Neutral/Unknown rules from the prototype.</dd>
+    <dt class="gate-dt">Exit test</dt><dd class="gate-dd">Beacon drone = Friend; unsigned or replayed beacon = Hostile; non-beaconing 868 MHz transmitter = Hostile; a 25 mW 5.8 GHz test transmitter is detected.</dd>
+    <dt>Unlocks</dt><dd>Node 1 is complete, so take it outside.</dd>
+    <dt>Evidence</dt><dd>Friend/foe test matrix, signed-beacon packet capture, code review notes.</dd>
+  </dl></div>
+  <div class="buy"><h4>What you buy</h4><ul class="items"><li><span class="iid">2a-01</span><span class="iname">Waveshare ESP32-P4-NANO-WIFI6-DB (basic kit)</span><span class="iprice">£24.99</span></li><li><span class="iid">2a-02</span><span class="iname">Ebyte E22-900M22S (SX1262 LoRa, 868 MHz, 22 dBm)</span><span class="iprice">£12.50</span></li><li><span class="iid">2a-03</span><span class="iname">Nelawya 868 MHz antenna kit #2</span><span class="iprice">£9.99</span></li><li><span class="iid">2a-04</span><span class="iname">Seeed XIAO ESP32S3 &amp; Wio-SX1262 kit (the friendly beacon)</span><span class="iprice">£10.50</span></li><li><span class="iid">2a-05</span><span class="iname">Seeed L76K GNSS module for XIAO</span><span class="iprice">£11.90</span></li><li><span class="iid">2a-06</span><span class="iname">RX5808 5.8 GHz receiver, SPI-modded</span><span class="iprice">£8.00</span></li><li><span class="iid">2a-07</span><span class="iname">5.8 GHz omni antenna (match the RX5808&#x27;s connector)</span><span class="iprice">£5.00</span></li><li><span class="iid">2a-08</span><span class="iname">CC2500 2.4 GHz module + antenna (ideally with PA/LNA)</span><span class="iprice">£7.00</span></li><li><span class="iid">2a-09</span><span class="iname">Pardarsey 4 x U.FL/IPEX to SMA-female pigtails (10 cm)</span><span class="iprice">£6.86</span></li></ul><p class="opt"><b>Only if needed:</b> ESP32-C5-DevKitC-1 (Remote ID fallback) (£12.90); MG90S pan-tilt kit (£6.00)</p></div></div>
+</article>
+<article class="card" id="phase-2b" style="--tint: var(--p2b)">
+  <header class="card-head">
+    <span class="card-code">2b</span>
+    <div class="card-title"><h3>Field-ready node 1: power, weatherproofing, GPS time</h3><p class="card-meta">When the 2a test passes · £63.00 planned · £110.18 optional · running total £370.95</p></div>
+    
+  </header>
+  <div class="card-body"><div class="card-main"><p class="card-goal">Node 1 runs outdoors all day and records.</p>
+  <dl class="facts">
+    <dt>Builds on</dt><dd>2a&#x27;s complete node.</dd>
+    <dt>Adds</dt><dd>GPS with PPS, windshields, IP65 box, 2 m stand, power bank (SSD optional).</dd>
+    <dt>Builds</dt><dd>GPS time stamps on every audio block and RF reading; node heartbeat + offline alert; range-test script; mic board rev B (C1 next to the mic&#x27;s ground ring).</dd>
+    <dt class="gate-dt">Exit test</dt><dd class="gate-dd">8+ hours unattended outdoors, and every sensor&#x27;s detection range measured with your drone at 25/50/100/200 m.</dd>
+    <dt>Unlocks</dt><dd>The node design is frozen and measured, so copy it twice.</dd>
+    <dt>Evidence</dt><dd>Field photos, uptime log, range table, rev B change note.</dd>
+  </dl></div>
+  <div class="buy"><h4>What you buy</h4><ul class="items"><li><span class="iid">2b-01</span><span class="iname">GPS module with PPS output (ATGM336H or u-blox NEO-M8N, antenna included)</span><span class="iprice">£10.00</span></li><li><span class="iid">2b-03</span><span class="iname">Mic windshields: foam + faux-fur covers (pack of 4+)</span><span class="iprice">£8.00</span></li><li><span class="iid">2b-04</span><span class="iname">IP65 junction box + cable glands</span><span class="iprice">£12.00</span></li><li><span class="iid">2b-05</span><span class="iname">2 m light stand / tripod</span><span class="iprice">£15.00</span></li><li><span class="iid">2b-06</span><span class="iname">20,000 mAh USB-C PD power bank</span><span class="iprice">£18.00</span></li></ul><p class="opt"><b>Only if needed:</b> (Premium alternative) SparkFun MAX-M10S GNSS breakout + Bingfu active SMA antenna (£50.18); 1 TB portable SSD (£60.00)</p></div></div>
+</article>
+<article class="card" id="phase-2c" style="--tint: var(--p2c)">
+  <header class="card-head">
+    <span class="card-code">2c</span>
+    <div class="card-title"><h3>Perimeter: nodes 2 and 3, triangulation, crossings</h3><p class="card-meta">When the 2b test passes · £353.94 planned · £200.00 optional · running total £724.89</p></div>
+    
+  </header>
+  <div class="card-body"><div class="card-main"><p class="card-goal">Three nodes fix a drone&#x27;s position and log perimeter crossings.</p>
+  <dl class="facts">
+    <dt>Builds on</dt><dd>The frozen node design (2b) and GPS time.</dd>
+    <dt>Adds</dt><dd>2 more P4s, 8 rev B mic boards, 2 E22s, radios, GPS, frames, windshields, boxes, stands, power banks (GPU PC only if measured need).</dd>
+    <dt>Builds</dt><dd>Time sync across nodes; bearing triangulation + signal-strength trilateration; node heading calibration from the beacon drone&#x27;s GPS; perimeter entry/exit with a 1 s debounce; alerts. Vision stays at the control post (USB camera).</dd>
+    <dt class="gate-dt">Exit test</dt><dd class="gate-dd">Scripted flight: beacon drone&#x27;s computed position within about 10-20 m of its GPS; every entry and exit logged; a non-beaconing drone flagged.</dd>
+    <dt>Unlocks</dt><dd>Upgrades chosen from the measured weak spots.</dd>
+    <dt>Evidence</dt><dd>Track vs GPS overlay, crossing log, demo video, final report and reflection.</dd>
+  </dl></div>
+  <div class="buy"><h4>What you buy</h4><ul class="items"><li><span class="iid">2c-01</span><span class="iname">Waveshare ESP32-P4-NANO-WIFI6-DB x2</span><span class="iprice">£49.98</span></li><li><span class="iid">2c-02</span><span class="iname">JLCPCB: 10 x mic board PCB rev B</span><span class="iprice">£4.50</span></li><li><span class="iid">2c-03</span><span class="iname">JLCPCB Standard PCBA: 8 boards assembled</span><span class="iprice">£81.31</span></li><li><span class="iid">2c-04</span><span class="iname">JLCPCB shipping: Global Standard Direct Line</span><span class="iprice">£10.80</span></li><li><span class="iid">2c-05</span><span class="iname">Ebyte E22-900M22S x2</span><span class="iprice">£18.50</span></li><li><span class="iid">2c-06</span><span class="iname">Nelawya 868 MHz antenna kit #3</span><span class="iprice">£9.99</span></li><li><span class="iid">2c-07</span><span class="iname">RX5808 SPI-modded x2</span><span class="iprice">£16.00</span></li><li><span class="iid">2c-08</span><span class="iname">5.8 GHz omni antenna x2</span><span class="iprice">£10.00</span></li><li><span class="iid">2c-09</span><span class="iname">CC2500 module + antenna x2</span><span class="iprice">£14.00</span></li><li><span class="iid">2c-10</span><span class="iname">Pardarsey IPEX to SMA-female pigtails (pack of 4)</span><span class="iprice">£6.86</span></li><li><span class="iid">2c-11</span><span class="iname">GPS module with PPS x2</span><span class="iprice">£20.00</span></li><li><span class="iid">2c-12</span><span class="iname">Mic windshields x2 sets</span><span class="iprice">£16.00</span></li><li><span class="iid">2c-13</span><span class="iname">Tetrahedron mic frames x2</span><span class="iprice">£6.00</span></li><li><span class="iid">2c-14</span><span class="iname">IP65 junction box + glands x2</span><span class="iprice">£24.00</span></li><li><span class="iid">2c-15</span><span class="iname">2 m light stand x2</span><span class="iprice">£30.00</span></li><li><span class="iid">2c-16</span><span class="iname">20,000 mAh USB-C PD power bank x2</span><span class="iprice">£36.00</span></li></ul><p class="opt"><b>Only if needed:</b> Used desktop PC with an NVIDIA GPU (GTX 1660 / RTX 3060 class) (£200.00)</p></div></div>
+</article>
+<article class="card" id="phase-3" style="--tint: var(--p3)">
+  <header class="card-head">
+    <span class="card-code">3</span>
+    <div class="card-title"><h3>Upgrades, each chosen from a measured weak spot</h3><p class="card-meta">After the 3-node test, one at a time · £634.90 planned · £560.00 optional · running total £1,359.79</p></div>
+    
+  </header>
+  <div class="card-body"><div class="card-main"><p class="card-goal">Fix the weakest measured link first, one upgrade at a time.</p>
+  <dl class="facts">
+    <dt>Builds on</dt><dd>Phase 2&#x27;s range and false-alarm measurements.</dd>
+    <dt>Adds</dt><dd>Per-node IP cameras + PoE; 4-sector 5.8 GHz direction finding; tinySA wideband; node carrier PCB. Optional: zoom camera + servo pan-tilt, thermal, EM272 analog mics.</dd>
+    <dt>Builds</dt><dd>RTSP camera ingest; camera cueing; wideband anomaly detection; carrier PCB from the frozen pin map.</dd>
+    <dt class="gate-dt">Exit test</dt><dd class="gate-dd">Each upgrade must beat the baseline on a measured number (range, bearing error or false alarms).</dd>
+    <dt>Unlocks</dt><dd>Hardware worth hardening for deployment.</dd>
+    <dt>Evidence</dt><dd>Before/after measurements for each upgrade.</dd>
+  </dl></div>
+  <div class="buy"><h4>What you buy</h4><ul class="items"><li><span class="iid">3-01</span><span class="iname">RX5808 x9 (3 more per node) for 4-sector direction finding</span><span class="iprice">£72.00</span></li><li><span class="iid">3-02</span><span class="iname">5.8 GHz patch antennas x12 (4 per node)</span><span class="iprice">£96.00</span></li><li><span class="iid">3-03</span><span class="iname">tinySA Ultra (ZS-406), genuine</span><span class="iprice">£130.00</span></li><li><span class="iid">3-04</span><span class="iname">Sony STARVIS IP camera board (IMX335/IMX415, OpenIPC-supported) x3</span><span class="iprice">£120.00</span></li><li><span class="iid">3-05</span><span class="iname">M12 lenses for the IP cameras (6-8 mm) x3</span><span class="iprice">£27.00</span></li><li><span class="iid">3-06</span><span class="iname">TP-Link TL-SG1005P PoE+ switch (5 ports, 4 PoE+)</span><span class="iprice">£35.35</span></li><li><span class="iid">3-07</span><span class="iname">TP-Link TL-POE10R PoE splitter (12/9/5 V) x3</span><span class="iprice">£29.55</span></li><li><span class="iid">3-08</span><span class="iname">Outdoor Cat5e cable, 30 m x3</span><span class="iprice">£45.00</span></li><li><span class="iid">3-13</span><span class="iname">Node carrier PCB rev A x5 (JLCPCB, power parts assembled)</span><span class="iprice">£70.00</span></li><li><span class="iid">3-14</span><span class="iname">Pre-made JST-GH 6-pin cables (pack)</span><span class="iprice">£10.00</span></li></ul><p class="opt"><b>Only if needed:</b> 30x optical zoom block camera (IP/RTSP, STARVIS IMX327/IMX662) (£180.00); Pan-tilt: 2 x Feetech STS3215 (12 V) + Waveshare Bus Servo Adapter (A) + bracket (£70.00); Thermal camera, 256x192, USB/UVC (£200.00); 4 x Primo EM272 capsules + custom ES7210 4-channel ADC board (£80.00); Friendly-beacon PCB x5 (batch with the carrier) (£30.00)</p></div></div>
+</article>
+<article class="card" id="phase-4" style="--tint: var(--p4)">
+  <header class="card-head">
+    <span class="card-code">4</span>
+    <div class="card-title"><h3>Deployment-grade: battery/solar, no cables</h3><p class="card-meta">Only if you take it towards real use · £554.00 planned · £405.00 optional · running total £1,913.79</p></div>
+    
+  </header>
+  <div class="card-body"><div class="card-main"><p class="card-goal">Nodes that run without mains power or cables.</p>
+  <dl class="facts">
+    <dt>Builds on</dt><dd>Phase 3&#x27;s hardware.</dd>
+    <dt>Adds</dt><dd>LiFePO4 + solar, buck converters, hardened enclosures, second RFD868 backhaul. Optional: Pi 5 + Hailo for on-node vision.</dd>
+    <dt>Builds</dt><dd>On-node audio model (ESP-DL on the P4); alert-only LoRa / RFD868 links; tamper and heartbeat alerts; open-source release.</dd>
+    <dt class="gate-dt">Exit test</dt><dd class="gate-dd">72-hour unattended run on solar, with alerts reaching the control post without Wi-Fi.</dd>
+    <dt>Unlocks</dt><dd>Real-world pilots (check UK export rules before sending anything abroad).</dd>
+    <dt>Evidence</dt><dd>Power budget, 72-hour log, published designs + dataset.</dd>
+  </dl></div>
+  <div class="buy"><h4>What you buy</h4><ul class="items"><li><span class="iid">4-01</span><span class="iname">Second RFD868 (same model as yours, e.g. RFD868x EU v2)</span><span class="iprice">£140.00</span></li><li><span class="iid">4-02</span><span class="iname">12 V LiFePO4 battery, about 20 Ah x3</span><span class="iprice">£195.00</span></li><li><span class="iid">4-03</span><span class="iname">30 W solar panel + charge controller x3</span><span class="iprice">£135.00</span></li><li><span class="iid">4-04</span><span class="iname">12 V to 5 V 5 A buck converter x3</span><span class="iprice">£24.00</span></li><li><span class="iid">4-05</span><span class="iname">Hardening per node: IP67 box, acrylic camera window, glands, surge protection x3</span><span class="iprice">£60.00</span></li></ul><p class="opt"><b>Only if needed:</b> Raspberry Pi 5 (4 GB) + AI HAT (Hailo-8L) x3 (£375.00); 4G USB modem (£30.00)</p></div></div>
+</article></div>
+  </section>
+
+  <section class="notes" aria-label="Changes and open decisions">
+    <div class="note-box"><h3>Corrected since the chat</h3><ul>
+      <li>Phase 1a comes to £39.45, not about £37: the silicone wire kit is £13.99.</li>
+      <li>The UK CAA Operator ID costs £11.79 a year. Earlier I said it was free; only the Flyer ID is free.</li>
+      <li>The JLCPCB mic boards come to about £67 including UK VAT, not about £50.</li>
+      <li>The ESP32-P4 can come out of today's basket: your classic ESP32 covers phase 1, and the P4 joins at 2a.</li>
+    </ul></div>
+    <div class="note-box"><h3>Still yours to decide</h3><ul>
+      <li>GPS: a £10 module with a PPS pin instead of the SparkFun board saves about £35 per node.</li>
+      <li>Cameras: until phase 3, the perimeter uses audio + RF at every node and one camera at the control post.</li>
+      <li>The classic ESP32 stays in use at 2a as a Remote ID sniffer or bench test beacon.</li>
+      <li>Phases 3 and 4 are optional: the award project is complete at the end of 2c.</li>
+    </ul></div>
+  </section>
+
+  <footer>
+    <p>Figures come from Sentinel-Mesh-Plan.xlsx (28 Oct 2026) at US$1 = £0.75 and 20% VAT on JLCPCB orders. Rows marked "Estimate" in the workbook are guesses: check prices before you buy.</p>
+    <p>Fusion and friend/foe logic: <a href="https://claude.ai/artifact/LrZQNmFB3AewDVWKh6xna2" target="_blank" rel="noopener">Sentinel Mesh simulation</a>.</p>
+  </footer>
+</main>
+
+<script>
+(function () {
+  var chart = document.getElementById('chart');
+  var tip = document.getElementById('tip');
+  if (!chart || !tip) return;
+  function show(bar, x, y) {
+    var parts = (bar.getAttribute('data-tip') || '').split('|');
+    tip.textContent = '';
+    var b = document.createElement('b'); b.textContent = parts[1]; tip.appendChild(b);
+    var n = document.createElement('div'); n.textContent = parts[0]; n.style.opacity = '0.8'; tip.appendChild(n);
+    [['Optional extras', parts[2]], ['Running total', parts[3]]].forEach(function (r) {
+      var row = document.createElement('div'); row.className = 't-row';
+      var a = document.createElement('span'); a.textContent = r[0];
+      var v = document.createElement('span'); v.textContent = r[1];
+      row.appendChild(a); row.appendChild(v); tip.appendChild(row);
+    });
+    tip.hidden = false;
+    var cr = chart.getBoundingClientRect();
+    var tw = tip.offsetWidth, th = tip.offsetHeight;
+    var left = Math.min(Math.max(8, x - cr.left + 14), cr.width - tw - 8);
+    var top = y - cr.top - th - 10;
+    if (top < 8) top = y - cr.top + 18;
+    tip.style.left = left + 'px'; tip.style.top = top + 'px';
+  }
+  chart.querySelectorAll('.bar').forEach(function (bar) {
+    bar.addEventListener('pointermove', function (e) { show(bar, e.clientX, e.clientY); });
+    bar.addEventListener('pointerleave', function () { tip.hidden = true; });
+    bar.addEventListener('focus', function () { var r = bar.getBoundingClientRect(); show(bar, r.right, r.top + r.height / 2); });
+    bar.addEventListener('blur', function () { tip.hidden = true; });
+  });
+})();
+</script>
+
+</body>
+</html>

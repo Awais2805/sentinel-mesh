@@ -1,0 +1,625 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sentinel Mesh</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: ops console. Map canvas left, live rail (tracks / nodes / log) right, rule table under the map. */
+:root{
+  --bg:#eceee8; --panel:#f7f8f4; --ink:#1c231f; --muted:#5a665d; --line:#cad1c6; --grid:#dbe0d5;
+  --accent:#a95f00;
+  --friend:#1e66c4; --hostile:#c42d27; --unknown:#9a7400; --neutral:#2a7d47;
+  --cov-a:#5f7465; --cov-v:#8b6a2c; --off:#9aa39b;
+  --f-display:"Barlow Condensed","Arial Narrow",sans-serif;
+  --f-body:"Barlow",system-ui,sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#121815; --panel:#19211d; --ink:#e1e7df; --muted:#8f9c92; --line:#2b3631; --grid:#1d2622;
+  --accent:#eda23a; --friend:#5ea4ff; --hostile:#ff5d52; --unknown:#e6c24c; --neutral:#5fc882;
+  --cov-a:#7d9383; --cov-v:#c49b56; --off:#56625a; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#121815; --panel:#19211d; --ink:#e1e7df; --muted:#8f9c92; --line:#2b3631; --grid:#1d2622;
+  --accent:#eda23a; --friend:#5ea4ff; --hostile:#ff5d52; --unknown:#e6c24c; --neutral:#5fc882;
+  --cov-a:#7d9383; --cov-v:#c49b56; --off:#56625a; color-scheme:dark}
+
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.45}
+.wrap{max-width:1400px;margin:0 auto;padding-block:20px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:grid;gap:16px}
+header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px 24px}
+h1{font-family:var(--f-display);font-weight:700;font-size:34px;letter-spacing:.02em;margin:0;line-height:1;text-transform:uppercase}
+h1 small{display:block;font-family:var(--f-body);font-weight:500;font-size:14px;letter-spacing:0;text-transform:none;color:var(--muted);margin-top:6px}
+.stats{display:flex;flex-wrap:wrap;gap:8px}
+.stat{font-family:var(--f-mono);font-size:12px;border:1px solid var(--line);background:var(--panel);padding:6px 10px;border-radius:4px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.stat b{font-weight:500;color:var(--ink)}
+.stat span{color:var(--muted);margin-right:6px;text-transform:uppercase;letter-spacing:.06em}
+.stat.alert{border-color:var(--hostile);color:var(--hostile)}
+.stat.alert b,.stat.alert span{color:var(--hostile)}
+
+.controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.controls .grp{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.controls .lbl{font-family:var(--f-display);font-weight:600;text-transform:uppercase;letter-spacing:.08em;font-size:13px;color:var(--muted);margin-right:2px}
+.sep{width:1px;height:24px;background:var(--line);margin:0 4px}
+button,select{font:500 13px var(--f-body);color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:6px 10px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+button:hover,select:hover{border-color:var(--muted)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button svg{flex:none}
+label.chk{display:inline-flex;gap:6px;align-items:center;font-size:13px;color:var(--muted);cursor:pointer}
+
+.main{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:16px;align-items:start}
+@media (max-width:980px){.main{grid-template-columns:minmax(0,1fr)}}
+.mapcol{display:grid;gap:12px;min-width:0}
+.map{position:relative;border:1px solid var(--line);background:var(--panel);border-radius:6px;overflow:hidden}
+canvas{display:block;width:100%;touch-action:none;cursor:crosshair}
+.maphint{font-size:13px;color:var(--muted)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;color:var(--muted)}
+.legend span{display:inline-flex;gap:6px;align-items:center}
+
+.rail{display:grid;gap:12px;min-width:0}
+.card{border:1px solid var(--line);background:var(--panel);border-radius:6px;min-width:0}
+.card h2{font-family:var(--f-display);font-weight:600;font-size:15px;letter-spacing:.1em;text-transform:uppercase;margin:0;padding:10px 12px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:baseline}
+.card h2 em{font-style:normal;font-family:var(--f-mono);font-size:12px;letter-spacing:0;color:var(--muted);text-transform:none;font-weight:400}
+.list{display:grid}
+.row{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:4px 10px;padding:9px 12px;border-bottom:1px solid var(--line);align-items:start}
+.row:last-child{border-bottom:0}
+.row .id{font-family:var(--f-mono);font-size:13px;font-weight:500}
+.row .sub{font-size:13px;color:var(--muted);grid-column:2 / 4}
+.row .meta{font-family:var(--f-mono);font-size:11px;color:var(--muted);grid-column:2 / 4;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.pill{font-family:var(--f-display);font-weight:600;font-size:12px;letter-spacing:.08em;text-transform:uppercase;padding:1px 7px;border-radius:3px;border:1px solid currentColor;white-space:nowrap}
+.c-FRIEND{color:var(--friend)} .c-HOSTILE{color:var(--hostile)} .c-UNKNOWN{color:var(--unknown)} .c-NEUTRAL{color:var(--neutral)} .c-SYS{color:var(--accent)} .c-OFF{color:var(--off)}
+.mod{font-family:var(--f-mono);font-size:11px;padding:0 5px;border-radius:3px;border:1px solid var(--line);color:var(--off)}
+.mod.on{color:var(--ink);border-color:var(--ink)}
+.empty{padding:14px 12px;color:var(--muted);font-size:13px}
+.log{max-height:300px;overflow-y:auto;font-family:var(--f-mono);font-size:12px}
+.log div{padding:5px 12px;border-bottom:1px solid var(--line);display:grid;grid-template-columns:64px minmax(0,1fr);gap:8px}
+.log time{color:var(--muted);font-variant-numeric:tabular-nums}
+.log p{margin:0;overflow-wrap:anywhere}
+
+.rules{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px;min-width:560px}
+th,td{text-align:left;padding:8px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-family:var(--f-display);font-weight:600;text-transform:uppercase;letter-spacing:.08em;font-size:13px;color:var(--muted)}
+tr:last-child td{border-bottom:0}
+td code{font-family:var(--f-mono);font-size:12px}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header>
+    <h1>Sentinel Mesh<small>Prototype: multi-modal drone detection perimeter. Simulated sensors, real fusion and classification logic.</small></h1>
+    <div class="stats" id="stats"></div>
+  </header>
+
+  <div class="controls">
+    <div class="grp"><span class="lbl">Spawn</span>
+      <button id="sp-friend" data-spawn="friend">Friendly (signed ID)</button>
+      <button id="sp-fpv" data-spawn="fpv">FPV · 868 MHz</button>
+      <button id="sp-spoof" data-spawn="spoof">Spoofed Remote ID</button>
+      <button id="sp-dark" data-spawn="dark">RF-silent drone</button>
+      <button id="sp-bird" data-spawn="bird">Bird</button>
+    </div>
+    <div class="sep"></div>
+    <div class="grp">
+      <button id="addnode">+ Node</button>
+      <button id="auto" aria-pressed="true">Auto traffic</button>
+      <button id="pause" aria-pressed="false">Pause</button>
+      <select id="speed" aria-label="Simulation speed"><option value="1">1×</option><option value="2">2×</option><option value="4">4×</option></select>
+    </div>
+    <div class="sep"></div>
+    <div class="grp">
+      <label class="chk"><input type="checkbox" id="t-cov" checked> Coverage</label>
+      <label class="chk"><input type="checkbox" id="t-brg" checked> Bearings</label>
+      <label class="chk"><input type="checkbox" id="t-truth"> Ground truth</label>
+    </div>
+  </div>
+
+  <div class="main">
+    <div class="mapcol">
+      <div class="map" id="mapwrap"><canvas id="map" aria-label="Perimeter map with nodes and tracks"></canvas></div>
+      <div class="maphint">Drag a node to move it. Tap a node to take it offline and see the perimeter degrade. Grid squares are 100 m.</div>
+      <div class="legend" id="legend"></div>
+      <div class="card">
+        <h2>Classification rules <em>applied at the C2 fusion server</em></h2>
+        <div class="rules"><table>
+          <thead><tr><th>Evidence across nodes</th><th>Class</th><th>Why</th></tr></thead>
+          <tbody>
+            <tr><td>RF: ID beacon with valid signature <code>Ed25519(id‖pos‖ctr)</code></td><td><span class="pill c-FRIEND">Friend</span></td><td>Only your own drones hold the signing key. Position comes from the beacon itself.</td></tr>
+            <tr><td>RF: ID beacon, signature fails or counter replayed</td><td><span class="pill c-HOSTILE">Hostile</span></td><td>Someone is copying a valid-looking ID. Its reported position is ignored and the track is triangulated instead.</td></tr>
+            <tr><td>RF: control link (868/915 MHz ELRS, 2.4 GHz) or 5.8 GHz video, no valid ID</td><td><span class="pill c-HOSTILE">Hostile</span></td><td>A drone is transmitting but has not authenticated.</td></tr>
+            <tr><td>No RF, acoustic or visual model says drone (score &gt; 0.6)</td><td><span class="pill c-HOSTILE">Hostile</span></td><td>RF-silent: fibre-optic control or autonomous flight. This is why audio and vision always run.</td></tr>
+            <tr><td>No RF, visual model says bird (score &gt; 0.6)</td><td><span class="pill c-NEUTRAL">Neutral</span></td><td>Logged, no alert.</td></tr>
+            <tr><td>Anything else</td><td><span class="pill c-UNKNOWN">Unknown</span></td><td>Network cues the nearest cameras onto it for a better look.</td></tr>
+          </tbody>
+        </table></div>
+      </div>
+    </div>
+
+    <aside class="rail">
+      <section class="card"><h2>Tracks <em id="trk-count"></em></h2><div class="list" id="tracks"></div></section>
+      <section class="card"><h2>Nodes <em id="node-count"></em></h2><div class="list" id="nodes"></div></section>
+      <section class="card"><h2>Event log <em>sent to C2</em></h2><div class="log" id="log"></div></section>
+    </aside>
+  </div>
+</div>
+
+<script>
+(() => {
+const W = 1200, H = 800;                 // world size in metres
+const D2R = Math.PI / 180;
+const RANGE = { R: 1400, A: 260, V: 400 }; // RF, acoustic, visual (m)
+const SIG = { A: 6 * D2R, V: 1.2 * D2R };  // bearing noise per modality
+const FOV = 70 * D2R;                      // camera field of view
+const SENSE_DT = 0.2;                      // node sensing period (s)
+const BASE = { x: 60, y: 750 };            // C2 base station
+
+const TYPES = {
+  friend: { label: 'Friendly drone', speed: 12, drone: true, rf: { id: 'valid', link: '2.4 GHz' } },
+  fpv:    { label: 'FPV, ELRS 868 MHz', speed: 26, drone: true, rf: { link: '868 MHz', video: '5.8 GHz' } },
+  spoof:  { label: 'Spoofed ID drone', speed: 16, drone: true, rf: { id: 'bad', link: '2.4 GHz' } },
+  dark:   { label: 'RF-silent drone', speed: 20, drone: true, rf: null },
+  bird:   { label: 'Bird', speed: 9, drone: false, rf: null },
+};
+
+let nodes = [], targets = [], tracks = [], events = [];
+let simT = 0, senseAcc = 0, paused = false, speed = 1, auto = true;
+let showCov = true, showBrg = true, showTruth = false;
+let nNode = 1, nTgt = 1, nTrk = 1, autoTimer = 8, wasArmed = null;
+
+const rnd = (a, b) => a + Math.random() * (b - a);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const gauss = () => { let u = 0, v = 0; while (!u) u = Math.random(); while (!v) v = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
+const fmtT = t => { t = Math.floor(t); return 'T+' + String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0'); };
+
+function log(cls, text) { events.unshift({ t: simT, cls, text }); if (events.length > 120) events.pop(); }
+
+// ---------- geometry ----------
+function hull(pts) {
+  if (pts.length < 3) return pts.slice();
+  const p = pts.slice().sort((a, b) => a.x - b.x || a.y - b.y);
+  const cr = (o, a, b) => (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x);
+  const lo = [], up = [];
+  for (const q of p) { while (lo.length >= 2 && cr(lo[lo.length - 2], lo[lo.length - 1], q) <= 0) lo.pop(); lo.push(q); }
+  for (const q of p.slice().reverse()) { while (up.length >= 2 && cr(up[up.length - 2], up[up.length - 1], q) <= 0) up.pop(); up.push(q); }
+  lo.pop(); up.pop(); return lo.concat(up);
+}
+function inPoly(x, y, poly) {
+  let c = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const a = poly[i], b = poly[j];
+    if ((a.y > y) !== (b.y > y) && x < (b.x - a.x) * (y - a.y) / (b.y - a.y) + a.x) c = !c;
+  }
+  return c;
+}
+// Weighted least-squares intersection of bearing lines
+function intersect(bs) {
+  let a11 = 0, a12 = 0, a22 = 0, b1 = 0, b2 = 0, ws = 0;
+  for (const o of bs) {
+    const nx = -Math.sin(o.b), ny = Math.cos(o.b), d = nx * o.x + ny * o.y;
+    a11 += o.w * nx * nx; a12 += o.w * nx * ny; a22 += o.w * ny * ny;
+    b1 += o.w * nx * d; b2 += o.w * ny * d; ws += o.w;
+  }
+  const det = a11 * a22 - a12 * a12;
+  if (det / (ws * ws) < 0.008) return null;          // lines too close to parallel
+  const x = (a22 * b1 - a12 * b2) / det, y = (a11 * b2 - a12 * b1) / det;
+  for (const o of bs) if ((x - o.x) * Math.cos(o.b) + (y - o.y) * Math.sin(o.b) < 0) return null;
+  return { x, y };
+}
+// Gauss-Newton trilateration from RSSI-derived ranges
+function trilat(rs) {
+  let x = rs.reduce((s, r) => s + r.x, 0) / rs.length, y = rs.reduce((s, r) => s + r.y, 0) / rs.length;
+  for (let k = 0; k < 15; k++) {
+    let j11 = 0, j12 = 0, j22 = 0, g1 = 0, g2 = 0;
+    for (const r of rs) {
+      const d = Math.max(1, Math.hypot(x - r.x, y - r.y)), ux = (x - r.x) / d, uy = (y - r.y) / d, w = 1 / (r.r * r.r), e = d - r.r;
+      j11 += w * ux * ux; j12 += w * ux * uy; j22 += w * uy * uy; g1 += w * ux * e; g2 += w * uy * e;
+    }
+    const det = j11 * j22 - j12 * j12; if (Math.abs(det) < 1e-12) break;
+    x -= (j22 * g1 - j12 * g2) / det; y -= (j11 * g2 - j12 * g1) / det;
+  }
+  return { x: clamp(x, 0, W), y: clamp(y, 0, H) };
+}
+
+// ---------- entities ----------
+function addNode(x, y, quiet) {
+  const n = { id: 'N' + (nNode++), x, y, on: true, cam: rnd(-Math.PI, Math.PI), mode: 'scan', cue: null, last: { R: -9, A: -9, V: -9 }, batt: rnd(72, 99) };
+  nodes.push(n);
+  if (!quiet) log('SYS', `${n.id} paired and joined mesh`);
+}
+function activeHull() { const on = nodes.filter(n => n.on); return on.length >= 3 ? hull(on) : null; }
+function centroid() { const on = nodes.filter(n => n.on); if (!on.length) return { x: W / 2, y: H / 2 }; return { x: on.reduce((s, n) => s + n.x, 0) / on.length, y: on.reduce((s, n) => s + n.y, 0) / on.length }; }
+
+function spawn(type) {
+  const T = TYPES[type], c = centroid();
+  const t = { id: 'T' + (nTgt++), type, born: simT, obs: [], track: null };
+  if (type === 'friend') {
+    t.loiter = { cx: c.x + rnd(-80, 80), cy: c.y + rnd(-60, 60), r: rnd(110, 170), a: rnd(0, 6.28), life: rnd(45, 70) };
+    t.x = t.loiter.cx + t.loiter.r * Math.cos(t.loiter.a); t.y = t.loiter.cy + t.loiter.r * Math.sin(t.loiter.a);
+  } else {
+    const side = Math.floor(rnd(0, 4)), m = 30;
+    [t.x, t.y] = side === 0 ? [rnd(0, W), -m] : side === 1 ? [W + m, rnd(0, H)] : side === 2 ? [rnd(0, W), H + m] : [-m, rnd(0, H)];
+    const aim = { x: c.x + rnd(-160, 160), y: c.y + rnd(-120, 120) };
+    t.h = Math.atan2(aim.y - t.y, aim.x - t.x);
+  }
+  t.v = T.speed * rnd(0.85, 1.15);
+  if (type === 'spoof') t.fake = { dx: rnd(-400, 400), dy: rnd(-300, 300) }; // it lies about where it is
+  targets.push(t);
+}
+
+function moveTargets(dt) {
+  for (const t of targets) {
+    if (t.loiter && simT - t.born < t.loiter.life) {
+      const L = t.loiter; L.a += (t.v / L.r) * dt;
+      const nx = L.cx + L.r * Math.cos(L.a), ny = L.cy + L.r * Math.sin(L.a);
+      t.h = Math.atan2(ny - t.y, nx - t.x); t.x = nx; t.y = ny;
+      continue;
+    }
+    if (t.type === 'bird') t.h += gauss() * 0.9 * dt;
+    t.x += Math.cos(t.h) * t.v * dt; t.y += Math.sin(t.h) * t.v * dt;
+  }
+  targets = targets.filter(t => simT - t.born < 3 || (t.x > -80 && t.x < W + 80 && t.y > -80 && t.y < H + 80));
+}
+
+// ---------- node sensing (what each Pi would do locally) ----------
+function sense() {
+  for (const n of nodes) {
+    if (!n.on) continue;
+    for (const t of targets) {
+      const T = TYPES[t.type], dx = t.x - n.x, dy = t.y - n.y, r = Math.hypot(dx, dy), b = Math.atan2(dy, dx);
+      // RF: omni receivers, presence + RSSI range, decoded ID beacons
+      if (T.rf && r < RANGE.R && Math.random() < 0.85) {
+        const o = { t: simT, node: n, mod: 'R', range: r * Math.exp(gauss() * 0.3), link: T.rf.link, video: T.rf.video, id: T.rf.id };
+        if (T.rf.id === 'valid') o.pos = { x: t.x + gauss() * 4, y: t.y + gauss() * 4 };
+        if (T.rf.id === 'bad') o.pos = { x: t.x + t.fake.dx, y: t.y + t.fake.dy };
+        t.obs.push(o); n.last.R = simT;
+      }
+      // Acoustic: mic array gives direction of arrival + classifier score
+      const pa = T.drone ? clamp(1 - (r / RANGE.A) ** 2, 0, 1) * 0.9 : clamp(1 - (r / (RANGE.A * 0.35)) ** 2, 0, 1) * 0.3;
+      if (Math.random() < pa) {
+        const drone = T.drone && Math.random() < 0.9;
+        t.obs.push({ t: simT, node: n, mod: 'A', b: b + gauss() * SIG.A, cls: drone ? 'drone' : 'unknown', conf: drone ? rnd(0.62, 0.95) : rnd(0.2, 0.5) });
+        n.last.A = simT;
+        if (!n.cue || n.cue.src !== 'acoustic' || simT - n.cue.t > 0.3) n.cue = { b, t: simT, src: 'acoustic' };
+      }
+      // Visual: only inside the camera's current field of view
+      if (r < RANGE.V && Math.abs(wrap(b - n.cam)) < FOV / 2) {
+        const pv = clamp(1 - (r / RANGE.V) ** 1.5, 0, 1) * 0.9;
+        if (Math.random() < pv) {
+          const right = Math.random() < (T.drone ? 0.88 : 0.85);
+          const cls = T.drone ? (right ? 'drone' : 'bird') : (right ? 'bird' : 'drone');
+          t.obs.push({ t: simT, node: n, mod: 'V', b: b + gauss() * SIG.V, cls, conf: rnd(0.65, 0.97) });
+          n.last.V = simT;
+        }
+      }
+    }
+  }
+  for (const t of targets) t.obs = t.obs.filter(o => simT - o.t < 3);
+}
+
+// Camera control: own acoustic bearing first, then network cue from C2 tracks, else sweep
+function steerCameras(dt) {
+  for (const n of nodes) {
+    if (!n.on) continue;
+    let goal = null; n.mode = 'scan';
+    if (n.cue && simT - n.cue.t < 1.5) { goal = n.cue.b; n.mode = 'cued: acoustic'; }
+    else {
+      let best = null;
+      for (const tr of tracks) {
+        if (!tr.est || tr.cls === 'NEUTRAL' || tr.cls === 'FRIEND') continue;
+        const d = Math.hypot(tr.est.x - n.x, tr.est.y - n.y);
+        if (d < RANGE.V * 1.1 && (!best || d < best.d)) best = { d, tr };
+      }
+      if (best) { goal = Math.atan2(best.tr.est.y - n.y, best.tr.est.x - n.x); n.mode = 'cued: network ' + best.tr.id; }
+    }
+    if (goal === null) n.cam = wrap(n.cam + 30 * D2R * dt);
+    else { const diff = wrap(goal - n.cam), step = 140 * D2R * dt; n.cam = wrap(n.cam + clamp(diff, -step, step)); }
+  }
+}
+
+// ---------- C2 fusion ----------
+function classify(ev) {
+  if (ev.id === 'valid') return ['FRIEND', 'Valid signed ID beacon'];
+  if (ev.id === 'bad') return ['HOSTILE', 'ID beacon signature invalid'];
+  if (ev.links.size) return ['HOSTILE', 'Unauthenticated RF: ' + [...ev.links].join(', ')];
+  const drone = Math.max(ev.ac * 0.9, ev.vd);
+  if (drone > 0.6 && drone >= ev.vb) return ['HOSTILE', 'RF-silent drone (' + (ev.vd > ev.ac * 0.9 ? 'visual' : 'acoustic') + ')'];
+  if (ev.vb > 0.6) return ['NEUTRAL', 'Bird (visual)'];
+  return ['UNKNOWN', 'Insufficient evidence'];
+}
+
+function fuse(dt) {
+  const perim = activeHull();
+  const armed = !!perim;
+  if (armed !== wasArmed) { log('SYS', armed ? `Perimeter armed: ${nodes.filter(n => n.on).length} nodes` : 'Perimeter disarmed: fewer than 3 nodes online'); wasArmed = armed; }
+
+  for (const t of targets) {
+    const fresh = t.obs.filter(o => !o.used);
+    if (!t.track && !fresh.length) continue;
+    let tr = t.track;
+    if (!tr && fresh.length) {
+      tr = t.track = { id: 'TRK-' + String(nTrk++).padStart(3, '0'), tgt: t, first: simT, last: simT, est: null, trail: [], trailT: 0,
+        ev: { id: null, links: new Set(), ac: 0, vd: 0, vb: 0 }, rssi: new Map(), cls: null, why: '', inside: null, pend: null, q: '' };
+      tracks.push(tr);
+      log('UNKNOWN', `${tr.id} new contact (${fresh[0].mod === 'R' ? 'RF' : fresh[0].mod === 'A' ? 'acoustic' : 'visual'}) at ${fresh[0].node.id}`);
+    }
+    const ev = tr.ev;
+    for (const o of fresh) {
+      o.used = true; tr.last = simT;
+      if (o.mod === 'R') {
+        if (o.id === 'valid') ev.id = 'valid'; else if (o.id === 'bad' && ev.id !== 'valid') ev.id = 'bad';
+        if (o.link) ev.links.add(o.link); if (o.video) ev.links.add(o.video + ' video');
+        const lr = Math.log(o.range), cur = tr.rssi.get(o.node.id); // average RSSI range per node in log space
+        tr.rssi.set(o.node.id, { node: o.node, t: o.t, v: cur ? cur.v * 0.85 + lr * 0.15 : lr });
+      } else if (o.mod === 'A') ev.ac = ev.ac * 0.8 + (o.cls === 'drone' ? o.conf : 0.1) * 0.2;
+      else { ev.vd = ev.vd * 0.75 + (o.cls === 'drone' ? o.conf : 0) * 0.25; ev.vb = ev.vb * 0.75 + (o.cls === 'bird' ? o.conf : 0) * 0.25; }
+    }
+
+    // position estimate
+    const rec = t.obs.filter(o => simT - o.t < 1.0);
+    let p = null, q = '';
+    const idFix = rec.find(o => o.mod === 'R' && o.id === 'valid');
+    const per = new Map();
+    for (const o of rec) if (o.mod !== 'R') { const k = o.node.id, cur = per.get(k); if (!cur || (o.mod === 'V' && cur.mod === 'A') || (o.mod === cur.mod && o.t > cur.t)) per.set(k, o); }
+    const bs = [...per.values()].map(o => ({ x: o.node.x, y: o.node.y, b: o.b, w: 1 / SIG[o.mod] ** 2, o }));
+    const rf = new Map(); for (const o of rec) if (o.mod === 'R') rf.set(o.node.id, o);
+    if (idFix) { p = idFix.pos; q = 'self-reported (signed)'; }
+    else if (bs.length >= 2 && (p = intersect(bs))) q = `triangulated, ${bs.length} nodes`;
+    else if (bs.length === 1 && rf.has(bs[0].o.node.id)) { const o = bs[0], r = rf.get(o.o.node.id).range; p = { x: o.x + Math.cos(o.b) * r, y: o.y + Math.sin(o.b) * r }; q = 'bearing + RSSI'; }
+    else if (rf.size >= 3) { p = trilat([...tr.rssi.values()].filter(o => simT - o.t < 1.5).map(o => ({ x: o.node.x, y: o.node.y, r: Math.exp(o.v) }))); q = 'RSSI trilateration (coarse)'; }
+    else q = bs.length === 1 ? 'bearing only' : rf.size ? 'RF presence only' : tr.q;
+    if (p) {
+      const coarse = q.startsWith('RSSI'), k = coarse ? 0.06 : 0.35;
+      tr.est = tr.est ? { x: tr.est.x + (p.x - tr.est.x) * k, y: tr.est.y + (p.y - tr.est.y) * k } : { ...p };
+      tr.fixT = simT;
+      if (simT - tr.trailT > (coarse ? 1.5 : 0.5)) { tr.trail.push({ ...tr.est }); if (tr.trail.length > 40) tr.trail.shift(); tr.trailT = simT; }
+    }
+    tr.q = q;
+
+    const [cls, why] = classify(ev);
+    if (cls !== tr.cls) { if (tr.cls) log(cls, `${tr.id} reclassified ${tr.cls} → ${cls}: ${why}`); else if (cls !== 'UNKNOWN') log(cls, `${tr.id} classified ${cls}: ${why}`); tr.cls = cls; }
+    tr.why = why;
+
+    // perimeter crossing, debounced 1 s
+    if (perim && tr.est && simT - tr.fixT < 1.5 && cls !== 'NEUTRAL') {
+      const ins = inPoly(tr.est.x, tr.est.y, perim);
+      if (tr.inside === null) tr.inside = ins;
+      else if (ins !== tr.inside) {
+        if (!tr.pend || tr.pend.v !== ins) tr.pend = { v: ins, t: simT };
+        else if (simT - tr.pend.t > 1) {
+          tr.inside = ins; tr.pend = null;
+          log(cls === 'FRIEND' ? 'FRIEND' : 'HOSTILE', `${tr.id} ${ins ? 'ENTERED' : 'LEFT'} perimeter (${cls.toLowerCase()})`);
+        }
+      } else tr.pend = null;
+    } else if (!perim) tr.inside = null;
+  }
+  // drop stale tracks
+  tracks = tracks.filter(tr => {
+    if (simT - tr.last < 4) return true;
+    log('SYS', `${tr.id} lost (no detections for 4 s)`);
+    if (tr.tgt.track === tr) tr.tgt.track = null;
+    return false;
+  });
+}
+
+function step(dt) {
+  simT += dt;
+  moveTargets(dt);
+  senseAcc += dt;
+  while (senseAcc >= SENSE_DT) { senseAcc -= SENSE_DT; sense(); }
+  steerCameras(dt);
+  fuse(dt);
+  for (const n of nodes) if (n.on) n.batt = Math.max(5, n.batt - dt * 0.004);
+  if (auto) {
+    autoTimer -= dt;
+    if (autoTimer <= 0) {
+      const pool = ['fpv', 'fpv', 'dark', 'bird', 'bird', 'spoof'];
+      if (!targets.some(t => t.type === 'friend')) pool.push('friend', 'friend');
+      if (targets.length < 7) spawn(pool[Math.floor(Math.random() * pool.length)]);
+      autoTimer = rnd(7, 14);
+    }
+  }
+}
+
+// ---------- rendering ----------
+const cv = document.getElementById('map'), ctx = cv.getContext('2d'), wrapEl = document.getElementById('mapwrap');
+let C = {}, scale = 1, colorsAt = -1;
+function readColors() {
+  const cs = getComputedStyle(document.documentElement);
+  for (const k of ['bg', 'panel', 'ink', 'muted', 'line', 'grid', 'accent', 'friend', 'hostile', 'unknown', 'neutral', 'cov-a', 'cov-v', 'off']) C[k] = cs.getPropertyValue('--' + k).trim();
+  C.mono = cs.getPropertyValue('--f-mono').trim(); C.disp = cs.getPropertyValue('--f-display').trim();
+}
+function resize() {
+  const w = wrapEl.clientWidth, h = w * H / W, dpr = window.devicePixelRatio || 1;
+  cv.style.height = h + 'px'; cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+  scale = w / W; ctx.setTransform(dpr * scale, 0, 0, dpr * scale, 0, 0);
+}
+new ResizeObserver(resize).observe(wrapEl);
+
+const clsColor = c => C[{ FRIEND: 'friend', HOSTILE: 'hostile', UNKNOWN: 'unknown', NEUTRAL: 'neutral' }[c] || 'unknown'];
+function alpha(hex, a) {
+  if (hex.startsWith('#') && hex.length === 7) return hex + Math.round(a * 255).toString(16).padStart(2, '0');
+  return hex;
+}
+// APP-6 style frames: friend circle, hostile diamond, neutral square, unknown quatrefoil
+function symbol(x, y, cls, s) {
+  ctx.beginPath();
+  if (cls === 'FRIEND') ctx.arc(x, y, s, 0, Math.PI * 2);
+  else if (cls === 'HOSTILE') { ctx.moveTo(x, y - s * 1.25); ctx.lineTo(x + s * 1.25, y); ctx.lineTo(x, y + s * 1.25); ctx.lineTo(x - s * 1.25, y); ctx.closePath(); }
+  else if (cls === 'NEUTRAL') ctx.rect(x - s, y - s, s * 2, s * 2);
+  else { const r = s * 0.62; ctx.arc(x, y - r, r, Math.PI * 0.75, Math.PI * 2.25); ctx.arc(x + r, y, r, Math.PI * 1.25, Math.PI * 2.75); ctx.arc(x, y + r, r, Math.PI * 1.75, Math.PI * 3.25); ctx.arc(x - r, y, r, Math.PI * 0.25, Math.PI * 1.75); ctx.closePath(); }
+}
+
+function draw() {
+  const px = 1 / scale; // one CSS pixel in world units
+  ctx.fillStyle = C.panel; ctx.fillRect(0, 0, W, H);
+  // grid
+  ctx.lineWidth = px; ctx.strokeStyle = C.grid;
+  for (let x = 0; x <= W; x += 100) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+  for (let y = 0; y <= H; y += 100) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+  ctx.font = `${10 * px}px ${C.mono}`; ctx.fillStyle = C.muted; ctx.textBaseline = 'top';
+  for (let x = 100; x < W; x += 200) ctx.fillText(String(x / 100).padStart(2, '0'), x + 3 * px, 3 * px);
+  // scale bar
+  ctx.strokeStyle = C.ink; ctx.lineWidth = 2 * px; ctx.beginPath(); ctx.moveTo(W - 220, H - 20); ctx.lineTo(W - 20, H - 20); ctx.stroke();
+  ctx.fillStyle = C.ink; ctx.textAlign = 'right'; ctx.textBaseline = 'bottom'; ctx.fillText('200 m', W - 20, H - 26); ctx.textAlign = 'left';
+
+  const on = nodes.filter(n => n.on), perim = activeHull();
+  // coverage
+  if (showCov) for (const n of on) {
+    ctx.lineWidth = px; ctx.setLineDash([4 * px, 4 * px]); ctx.strokeStyle = alpha(C['cov-a'], 0.7);
+    ctx.beginPath(); ctx.arc(n.x, n.y, RANGE.A, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = alpha(C['cov-v'], 0.06); ctx.beginPath(); ctx.moveTo(n.x, n.y); ctx.arc(n.x, n.y, RANGE.V, n.cam - FOV / 2, n.cam + FOV / 2); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = alpha(C['cov-v'], 0.4); ctx.stroke();
+  }
+  // perimeter
+  if (perim) {
+    ctx.beginPath(); perim.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)); ctx.closePath();
+    ctx.fillStyle = alpha(C.accent, 0.07); ctx.fill(); ctx.strokeStyle = C.accent; ctx.lineWidth = 2 * px; ctx.stroke();
+  }
+  // mesh links + gateway to C2
+  ctx.setLineDash([1.5 * px, 4 * px]); ctx.lineWidth = 1.2 * px; ctx.strokeStyle = C.muted;
+  for (let i = 0; i < on.length; i++) for (let j = i + 1; j < on.length; j++) if (Math.hypot(on[i].x - on[j].x, on[i].y - on[j].y) < 1000) { ctx.beginPath(); ctx.moveTo(on[i].x, on[i].y); ctx.lineTo(on[j].x, on[j].y); ctx.stroke(); }
+  const gw = on.slice().sort((a, b) => Math.hypot(a.x - BASE.x, a.y - BASE.y) - Math.hypot(b.x - BASE.x, b.y - BASE.y))[0];
+  if (gw) { ctx.strokeStyle = C.accent; ctx.beginPath(); ctx.moveTo(gw.x, gw.y); ctx.lineTo(BASE.x, BASE.y); ctx.stroke(); }
+  ctx.setLineDash([]);
+  ctx.fillStyle = C.ink; ctx.fillRect(BASE.x - 9 * px, BASE.y - 9 * px, 18 * px, 18 * px);
+  ctx.fillStyle = C.panel; ctx.font = `600 ${10 * px}px ${C.mono}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('C2', BASE.x, BASE.y + 0.5 * px);
+  ctx.textAlign = 'left';
+
+  // bearings
+  if (showBrg) for (const t of targets) {
+    const seen = new Set();
+    for (let i = t.obs.length - 1; i >= 0; i--) {
+      const o = t.obs[i]; if (o.mod === 'R' || simT - o.t > 0.7) continue;
+      const k = o.node.id + o.mod; if (seen.has(k)) continue; seen.add(k);
+      const a = 1 - (simT - o.t) / 0.7, L = RANGE[o.mod] * 1.1;
+      ctx.strokeStyle = alpha(o.mod === 'V' ? C['cov-v'] : C['cov-a'], 0.25 + 0.5 * a); ctx.lineWidth = (o.mod === 'V' ? 1.4 : 1) * px;
+      ctx.beginPath(); ctx.moveTo(o.node.x, o.node.y); ctx.lineTo(o.node.x + Math.cos(o.b) * L, o.node.y + Math.sin(o.b) * L); ctx.stroke();
+    }
+  }
+  // ground truth
+  if (showTruth) for (const t of targets) {
+    ctx.fillStyle = C.muted; ctx.beginPath(); ctx.arc(t.x, t.y, 2.5 * px, 0, Math.PI * 2); ctx.fill();
+    ctx.font = `${9 * px}px ${C.mono}`; ctx.textBaseline = 'top'; ctx.fillText(TYPES[t.type].label, t.x + 5 * px, t.y + 4 * px);
+  }
+  // tracks
+  for (const tr of tracks) {
+    if (!tr.est) continue;
+    const col = clsColor(tr.cls), stale = simT - tr.fixT > 1.5;
+    if (tr.trail.length > 1) { ctx.strokeStyle = alpha(col, 0.35); ctx.lineWidth = 1.5 * px; ctx.beginPath(); tr.trail.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)); ctx.lineTo(tr.est.x, tr.est.y); ctx.stroke(); }
+    symbol(tr.est.x, tr.est.y, tr.cls, 8 * px);
+    ctx.fillStyle = alpha(col, stale ? 0.1 : 0.22); ctx.fill(); ctx.strokeStyle = col; ctx.lineWidth = 2 * px;
+    if (stale) ctx.setLineDash([3 * px, 3 * px]); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = col; ctx.font = `600 ${11 * px}px ${C.mono}`; ctx.textBaseline = 'middle'; ctx.fillText(tr.id, tr.est.x + 14 * px, tr.est.y - 6 * px);
+    ctx.font = `${9.5 * px}px ${C.mono}`; ctx.fillStyle = C.muted; ctx.fillText(tr.cls + (tr.inside ? ' · INSIDE' : ''), tr.est.x + 14 * px, tr.est.y + 7 * px);
+  }
+  // nodes
+  for (const n of nodes) {
+    const s = 9 * px;
+    if (n.on && simT - n.last.R < 0.4) { ctx.strokeStyle = alpha(C.accent, 0.6); ctx.lineWidth = px; ctx.beginPath(); ctx.arc(n.x, n.y, s * 2.2, 0, Math.PI * 2); ctx.stroke(); }
+    ctx.beginPath(); ctx.moveTo(n.x, n.y - s * 1.2); ctx.lineTo(n.x + s, n.y + s * 0.8); ctx.lineTo(n.x - s, n.y + s * 0.8); ctx.closePath();
+    ctx.fillStyle = n.on ? C.ink : C.panel; ctx.fill(); ctx.strokeStyle = n.on ? C.ink : C.off; ctx.lineWidth = 1.5 * px; ctx.stroke();
+    if (!n.on) { ctx.beginPath(); ctx.moveTo(n.x - s, n.y - s); ctx.lineTo(n.x + s, n.y + s); ctx.moveTo(n.x + s, n.y - s); ctx.lineTo(n.x - s, n.y + s); ctx.stroke(); }
+    ctx.fillStyle = n.on ? C.ink : C.off; ctx.font = `600 ${11 * px}px ${C.mono}`; ctx.textBaseline = 'top'; ctx.textAlign = 'center'; ctx.fillText(n.id, n.x, n.y + s * 1.3); ctx.textAlign = 'left';
+  }
+}
+
+// ---------- side panels ----------
+const sym = (cls, size = 16) => {
+  const c = `var(--${{ FRIEND: 'friend', HOSTILE: 'hostile', UNKNOWN: 'unknown', NEUTRAL: 'neutral' }[cls]})`, h = size / 2;
+  const shape = cls === 'FRIEND' ? `<circle cx="${h}" cy="${h}" r="${h - 2}"/>` : cls === 'HOSTILE' ? `<path d="M${h} 1 L${size - 1} ${h} L${h} ${size - 1} L1 ${h}Z"/>` : cls === 'NEUTRAL' ? `<rect x="2" y="2" width="${size - 4}" height="${size - 4}"/>` : `<path d="M${h} 2a3.2 3.2 0 0 1 3.2 3.2a3.2 3.2 0 0 1 0 5.6a3.2 3.2 0 0 1-6.4 0a3.2 3.2 0 0 1 0-5.6A3.2 3.2 0 0 1 ${h} 2Z" transform="translate(0 0.4)"/>`;
+  return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" style="fill:color-mix(in srgb, ${c} 22%, transparent);stroke:${c};stroke-width:1.6" aria-hidden="true">${shape}</svg>`;
+};
+document.getElementById('legend').innerHTML =
+  ['FRIEND', 'HOSTILE', 'UNKNOWN', 'NEUTRAL'].map(c => `<span>${sym(c)} ${c[0] + c.slice(1).toLowerCase()}</span>`).join('') +
+  `<span><svg width="16" height="16" aria-hidden="true"><path d="M8 2 L14 13 L2 13Z" style="fill:var(--ink)"/></svg> Sensor node</span>
+   <span><svg width="22" height="10" aria-hidden="true"><line x1="0" y1="5" x2="22" y2="5" style="stroke:var(--accent);stroke-width:2"/></svg> Perimeter</span>
+   <span><svg width="22" height="10" aria-hidden="true"><line x1="0" y1="5" x2="22" y2="5" style="stroke:var(--cov-a);stroke-dasharray:3 3"/></svg> Acoustic range</span>
+   <span><svg width="16" height="16" aria-hidden="true"><path d="M2 14 L14 4 A12 12 0 0 1 14 14Z" style="fill:color-mix(in srgb,var(--cov-v) 25%,transparent);stroke:var(--cov-v)"/></svg> Camera view</span>`;
+
+const esc = s => String(s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+function renderPanels() {
+  const on = nodes.filter(n => n.on).length, perim = activeHull();
+  const hostIn = tracks.filter(t => t.cls === 'HOSTILE' && t.inside).length;
+  document.getElementById('stats').innerHTML =
+    `<div class="stat"><span>Clock</span><b>${fmtT(simT)}</b></div>
+     <div class="stat${perim ? '' : ' alert'}"><span>Perimeter</span><b>${perim ? 'Armed' : 'Degraded'}</b></div>
+     <div class="stat"><span>Nodes</span><b>${on}/${nodes.length}</b></div>
+     <div class="stat"><span>Tracks</span><b>${tracks.length}</b></div>
+     <div class="stat${hostIn ? ' alert' : ''}"><span>Hostile inside</span><b>${hostIn}</b></div>`;
+
+  const order = { HOSTILE: 0, UNKNOWN: 1, FRIEND: 2, NEUTRAL: 3 };
+  const ts = tracks.slice().sort((a, b) => (order[a.cls] - order[b.cls]) || (b.inside - a.inside));
+  document.getElementById('trk-count').textContent = tracks.length + ' live';
+  document.getElementById('tracks').innerHTML = ts.length ? ts.map(tr => {
+    const rec = tr.tgt.obs.filter(o => simT - o.t < 1), has = m => rec.some(o => o.mod === m);
+    return `<div class="row">${sym(tr.cls)}<span class="id">${tr.id}</span><span class="pill c-${tr.cls}">${tr.cls}</span>
+      <span class="sub">${esc(tr.why)}</span>
+      <span class="meta"><span class="mod${has('R') ? ' on' : ''}">RF</span><span class="mod${has('A') ? ' on' : ''}">AUD</span><span class="mod${has('V') ? ' on' : ''}">VIS</span>
+      ${esc(tr.q)}${tr.inside ? ' · <b class="c-HOSTILE">inside</b>' : ''}</span></div>`;
+  }).join('') : '<div class="empty">No contacts. Spawn a target or wait for auto traffic.</div>';
+
+  document.getElementById('node-count').textContent = on + ' online';
+  document.getElementById('nodes').innerHTML = nodes.map(n => {
+    const lit = m => n.on && simT - n.last[m] < 1 ? ' on' : '';
+    return `<div class="row"><svg width="16" height="16" aria-hidden="true"><path d="M8 2 L14 13 L2 13Z" style="fill:${n.on ? 'var(--ink)' : 'none'};stroke:${n.on ? 'var(--ink)' : 'var(--off)'}"/></svg>
+      <span class="id">${n.id}</span><span class="pill ${n.on ? 'c-NEUTRAL' : 'c-OFF'}">${n.on ? 'Online' : 'Offline'}</span>
+      <span class="meta"><span class="mod${lit('R')}">RF</span><span class="mod${lit('A')}">AUD</span><span class="mod${lit('V')}">VIS</span>
+      cam ${n.on ? esc(n.mode) : '—'} · batt ${n.batt.toFixed(0)}%</span></div>`;
+  }).join('');
+
+  document.getElementById('log').innerHTML = events.slice(0, 80).map(e => `<div><time>${fmtT(e.t)}</time><p class="c-${e.cls}">${esc(e.text)}</p></div>`).join('');
+}
+
+// ---------- interaction ----------
+let drag = null;
+const toWorld = e => { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) / scale, y: (e.clientY - r.top) / scale }; };
+cv.addEventListener('pointerdown', e => {
+  const p = toWorld(e), hit = nodes.find(n => Math.hypot(n.x - p.x, n.y - p.y) < 20 / scale);
+  if (hit) { drag = { n: hit, x0: e.clientX, y0: e.clientY, moved: false }; cv.setPointerCapture(e.pointerId); }
+});
+cv.addEventListener('pointermove', e => {
+  if (!drag) return;
+  if (Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) > 5) drag.moved = true;
+  if (drag.moved) { const p = toWorld(e); drag.n.x = clamp(p.x, 20, W - 20); drag.n.y = clamp(p.y, 20, H - 20); }
+});
+cv.addEventListener('pointerup', () => {
+  if (drag && !drag.moved) { drag.n.on = !drag.n.on; log(drag.n.on ? 'SYS' : 'HOSTILE', `${drag.n.id} ${drag.n.on ? 'back online' : 'went offline (no heartbeat)'}`); }
+  drag = null;
+});
+document.querySelectorAll('[data-spawn]').forEach(b => b.addEventListener('click', () => spawn(b.dataset.spawn)));
+document.getElementById('addnode').addEventListener('click', () => { const c = centroid(); const a = rnd(0, 6.28); addNode(clamp(c.x + Math.cos(a) * rnd(220, 320), 40, W - 40), clamp(c.y + Math.sin(a) * rnd(180, 260), 40, H - 40)); });
+const autoBtn = document.getElementById('auto'); autoBtn.addEventListener('click', () => { auto = !auto; autoBtn.setAttribute('aria-pressed', auto); });
+const pauseBtn = document.getElementById('pause'); pauseBtn.addEventListener('click', () => { paused = !paused; pauseBtn.setAttribute('aria-pressed', paused); pauseBtn.textContent = paused ? 'Resume' : 'Pause'; });
+document.getElementById('speed').addEventListener('change', e => speed = +e.target.value);
+document.getElementById('t-cov').addEventListener('change', e => showCov = e.target.checked);
+document.getElementById('t-brg').addEventListener('change', e => showBrg = e.target.checked);
+document.getElementById('t-truth').addEventListener('change', e => showTruth = e.target.checked);
+
+// ---------- boot: a realistic working state ----------
+addNode(600, 190, true); addNode(850, 560, true); addNode(350, 560, true);
+log('SYS', 'Mesh formed: N1, N2, N3 paired over LoRa 868 MHz');
+spawn('friend'); spawn('fpv'); spawn('bird');
+for (let i = 0; i < 40; i++) step(0.1); // warm up so tracks exist on first frame
+
+readColors(); resize();
+let lastFrame = performance.now(), panelAcc = 0, colorAcc = 0;
+function frame(now) {
+  const real = Math.min(0.1, (now - lastFrame) / 1000); lastFrame = now;
+  if (!paused) { let d = real * speed; while (d > 0) { const s = Math.min(d, 0.05); step(s); d -= s; } }
+  colorAcc += real; if (colorAcc > 1) { readColors(); colorAcc = 0; }
+  draw();
+  panelAcc += real; if (panelAcc > 0.25) { renderPanels(); panelAcc = 0; }
+  requestAnimationFrame(frame);
+}
+renderPanels(); draw();
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
