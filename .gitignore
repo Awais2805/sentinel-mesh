@@ -1,0 +1,37 @@
+# Secrets: never commit these
+# (Wi-Fi password, the friendly beacon's Ed25519 private key, API tokens)
+.env
+.env.*
+secrets.h
+keys/
+*.key
+*.pem
+
+# OS and editors
+.DS_Store
+Thumbs.db
+*.swp
+.vscode/
+.idea/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# KiCad local state and backups
+*.kicad_prl
+*-backups/
+fp-info-cache
+*.lck
+_autosave-*
+\#auto_saved_files\#
+
+# Office lock files
+~$*
+.~lock.*#
+
+# Firmware build output (PlatformIO / ESP-IDF)
+.pio/
+build/
+sdkconfig.old
