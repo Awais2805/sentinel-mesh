@@ -4,7 +4,7 @@ Low-cost distributed drone detection. Each node listens for drone radio links (8
 propellers with a 4-mic array and watches the sky with a camera. A central dashboard fuses the detections into tracks,
 tells your own drone (a signed Ed25519 beacon) from everything else, and logs crossings of a 3-node perimeter.
 
-Personal project for the Edinburgh Award (Advanced Technician strand). Kept separate from SDP group work.
+Personal project for the Edinburgh Award (Advanced Technician strand). 
 
 ## Status (28 Oct 2026)
 
